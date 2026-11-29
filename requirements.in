@@ -1,0 +1,13 @@
+numpy
+scipy
+gymnasium
+torch
+pandas
+pyarrow
+datasets
+huggingface_hub
+adaption
+matplotlib
+scikit-learn
+python-dotenv
+pytest

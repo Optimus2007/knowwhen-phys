@@ -1,0 +1,27 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+.pytest_cache/
+.ipynb_checkpoints/
+
+# Secrets
+.env
+
+# Local agent settings
+.claude/
+
+# Data and outputs
+data/raw/
+outputs/
+
+# Large binaries (these go to Hugging Face)
+*.gguf
+*.safetensors
+*.bin
+*.pt
+
+# macOS and exFAT metadata
+.DS_Store
+._*
