@@ -29,3 +29,5 @@ outputs/
 # Local agent instructions (kept on disk only)
 CLAUDE.md
 data/generated/
+docs/STATUS.md
+docs/PLATFORM_NOTES.md

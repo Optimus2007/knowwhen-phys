@@ -2,4 +2,4 @@
 
 Placeholder. I will paste the official rules of the Adaptive Intelligence Challenge here.
 
-Until then the project follows the assumptions in docs/PLATFORM_NOTES.md and CLAUDE.md. All of them are unconfirmed.
+Until then the project follows my reading of the earlier AutoScientist Challenge rules, which is unconfirmed.

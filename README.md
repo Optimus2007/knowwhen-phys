@@ -13,7 +13,7 @@ I am also releasing KnowWhen-Phys-Bench, a benchmark generated from simulators w
 
 ## Status
 
-Work in progress. See docs/STATUS.md.
+Work in progress. The benchmark design is in docs/BENCHMARK.md.
 
 ## Output format
 
