@@ -11,6 +11,8 @@ import shutil
 import subprocess
 import sys
 
+os.environ["PYTORCH_CUDA_ALLOC_CONF"] = "expandable_segments:True"
+
 RUNS = __RUNS__
 MAX_TOKENS = __MAX_TOKENS__
 

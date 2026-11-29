@@ -59,6 +59,19 @@ def generate(model, tok, id_lists, max_new):
     return res
 
 
+def generate_safe(model, tok, id_lists, max_new):
+    """generate(), but on CUDA out of memory retry the batch as two halves."""
+    try:
+        return generate(model, tok, id_lists, max_new)
+    except torch.OutOfMemoryError:
+        torch.cuda.empty_cache()
+        if len(id_lists) == 1:
+            raise
+        h = len(id_lists) // 2
+        print(f"OOM at batch {len(id_lists)}, splitting", flush=True)
+        return generate_safe(model, tok, id_lists[:h], max_new) + generate_safe(model, tok, id_lists[h:], max_new)
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--model", required=True)
@@ -104,11 +117,11 @@ def main():
             for b in range(0, len(enc), a.batch):
                 chunk = enc[b:b + a.batch]
                 tb = time.time()
-                outs = generate(model, tok, [ids for _, ids in chunk], a.max_tokens)
+                outs = generate_safe(model, tok, [ids for _, ids in chunk], a.max_tokens)
                 texts = [tok.decode(o, skip_special_tokens=True) for o in outs]
                 cut = [i for i, o in enumerate(outs) if len(o) >= a.max_tokens]
                 if cut:
-                    extra = generate(model, tok, [chunk[i][1] + outs[i] + suf for i in cut], FORCE_TOKENS)
+                    extra = generate_safe(model, tok, [chunk[i][1] + outs[i] + suf for i in cut], FORCE_TOKENS)
                     for i, e in zip(cut, extra):
                         texts[i] += FORCE_SUFFIX + tok.decode(e, skip_special_tokens=True)
                 dt = time.time() - tb
