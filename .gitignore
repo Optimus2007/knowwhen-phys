@@ -28,3 +28,4 @@ outputs/
 
 # Local agent instructions (kept on disk only)
 CLAUDE.md
+data/generated/

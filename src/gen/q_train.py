@@ -46,7 +46,8 @@ def _pend_common(sm, rng, separatrix_ok=True, extra=(), p_sep=0.5):
     if separatrix_ok and rng.random() < p_sep:
         s = rng.uniform(0.995, 1.005) if rng.random() < 0.5 else rng.uniform(0.97, 1.03)
         val = 2 * g / L * (2 * s - 1 + np.cos(np.radians(th0)))
-        if val > 0:
+        lo, hi = RANGES["pendulum"]["w0"][:2]
+        if val > 0 and (sm.ood or np.sqrt(val) <= hi):
             w0 = sig(np.sign(rng.uniform(-1, 1)) * np.sqrt(val), 3)
     return L, g, th0, w0
 
@@ -503,6 +504,13 @@ def _spring_regime(m, k, c):
                    f"c/(2 sqrt(km)) = {fmt(z)}. The system is {reg}.")
 
 
+def _decayed(m, k, c, x0, v0, t, frac=0.02):
+    """True if the oscillation amplitude at t is below frac of the start (a trivial question)."""
+    wn = np.sqrt(k / m)
+    x, v = S.spring_xv(t, m, k, c, x0, v0)
+    return float(np.hypot(x, v / wn)) < frac * float(np.hypot(x0, v0 / wn))
+
+
 @question("spring", "position_at_t")
 def spring_pos(rng, ood):
     sm = Sampler("spring", rng, ood)
@@ -512,6 +520,8 @@ def spring_pos(rng, ood):
     t = sig(sm("cycles") * 2 * np.pi / wn)
     P = dict(m=m, k=k, c=c, x0=x0, v0=v0, t=t)
     A0 = np.hypot(x0, v0 / wn)
+    if _decayed(m, k, c, x0, v0, t):
+        return None
 
     def solve(sets):
         return Solved([float(S.spring_xv(s["t"], m, k, c, s["x0"], s["v0"])[0]) for s in sets])
@@ -595,6 +605,8 @@ def spring_energy(rng, ood):
     t = sig(sm("cycles") * 2 * np.pi / wn)
     P = dict(m=m, k=k, c=c, x0=x0, v0=v0, t=t)
     E0 = 0.5 * k * x0**2 + 0.5 * m * v0**2
+    if _decayed(m, k, c, x0, v0, t):
+        return None
 
     def solve(sets):
         out = []

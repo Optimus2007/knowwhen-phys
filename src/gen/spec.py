@@ -49,6 +49,17 @@ def sig(x, n=3):
     return round(x, -int(math.floor(math.log10(abs(x)))) + (n - 1))
 
 
+def display(v):
+    """Show whole numbers without a trailing .0 in prompts."""
+    if isinstance(v, dict):
+        return {k: display(x) for k, x in v.items()}
+    if isinstance(v, (list, tuple)):
+        return [display(x) for x in v]
+    if isinstance(v, float) and v.is_integer() and abs(v) < 1e15:
+        return int(v)
+    return v
+
+
 def fmt(x, n=3):
     """Format a number for prose, with n significant figures."""
     x = sig(x, n)

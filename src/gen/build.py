@@ -87,7 +87,7 @@ def make_item(split, idx):
                 gold = info["reference"]
                 if sc.kind == "num" and not np.isfinite(gold):
                     continue
-                prompt = sc.prompt(sc.params, txt_rng)
+                prompt = sc.prompt(spec.display(sc.params), txt_rng)
                 core = sc.explain(sc.params, gold, info)
                 ps = predictability_sentence(sc, info, txt_rng)
                 reasoning = core + (" " + ps if ps else "")
@@ -195,6 +195,9 @@ def main():
         elif len(items) < n:
             raise SystemExit(f"{s}: only {len(items)} of {n} items built")
         write_jsonl(SPLITS[s]["out"] / f"{s}.jsonl", items)
+        if s == "dpo":
+            from src.gen.dpo import pairs
+            write_jsonl(SPLITS[s]["out"] / "dpo_pairs.jsonl", pairs(items))
         print(json.dumps({s: summary(items)}))
     if names == TEST_SPLITS:
         from src.gen.leakage import write_manifest
