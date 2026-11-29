@@ -1,0 +1,125 @@
+"""Run a model on KnowWhen-Phys-Bench with Hugging Face transformers on a GPU
+(used on Kaggle). Same prompts, greedy decoding, thinking off and budget
+forcing as src/eval/run_mlx.py.
+
+    python -m src.eval.run_hf --model Qwen/Qwen3.5-4B --mode zero --n 300 \
+        [--shard 0 --num-shards 2] [--out outputs/preds]
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import time
+from pathlib import Path
+
+import torch
+
+from src.eval.prompts import few_shot_examples, messages
+from src.eval.run_mlx import FORCE_SUFFIX, SPLITS, load_split, tag_for
+
+FORCE_TOKENS = 48
+
+
+def load_model(name, dtype):
+    from transformers import AutoModelForCausalLM, AutoTokenizer
+    tok = AutoTokenizer.from_pretrained(name)
+    tok.padding_side = "left"
+    if tok.pad_token is None:
+        tok.pad_token = tok.eos_token
+    try:
+        model = AutoModelForCausalLM.from_pretrained(name, dtype=dtype, device_map="cuda")
+    except (ValueError, KeyError):
+        from transformers import AutoModelForImageTextToText
+        model = AutoModelForImageTextToText.from_pretrained(name, dtype=dtype, device_map="cuda")
+    model.eval()
+    return model, tok
+
+
+@torch.inference_mode()
+def generate(model, tok, id_lists, max_new):
+    pad = tok.pad_token_id
+    L = max(len(x) for x in id_lists)
+    ids = torch.full((len(id_lists), L), pad, dtype=torch.long)
+    mask = torch.zeros_like(ids)
+    for i, x in enumerate(id_lists):
+        ids[i, L - len(x):] = torch.tensor(x)
+        mask[i, L - len(x):] = 1
+    out = model.generate(input_ids=ids.cuda(), attention_mask=mask.cuda(), max_new_tokens=max_new,
+                         do_sample=False, temperature=None, top_p=None, top_k=None, pad_token_id=pad)
+    res = []
+    eos = set(tok.eos_token_id if isinstance(tok.eos_token_id, list) else [tok.eos_token_id])
+    eos |= {tok.convert_tokens_to_ids(t) for t in ("<|im_end|>", "<|endoftext|>") if t in tok.get_vocab()}
+    for row in out[:, L:].tolist():
+        toks = []
+        for t in row:
+            if t in eos:
+                break
+            toks.append(t)
+        res.append(toks)
+    return res
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--model", required=True)
+    ap.add_argument("--mode", choices=["zero", "few", "prompt"], default="zero")
+    ap.add_argument("--splits", nargs="+", default=SPLITS)
+    ap.add_argument("--n", type=int, default=None)
+    ap.add_argument("--batch", type=int, default=16)
+    ap.add_argument("--max-tokens", type=int, default=1024)
+    ap.add_argument("--dtype", default="float16")
+    ap.add_argument("--shard", type=int, default=0)
+    ap.add_argument("--num-shards", type=int, default=1)
+    ap.add_argument("--out", default="outputs/preds")
+    ap.add_argument("--tag", default=None)
+    a = ap.parse_args()
+
+    model, tok = load_model(a.model, getattr(torch, a.dtype))
+    tag = a.tag or tag_for(a.model, a.mode)
+    out_dir = Path(a.out) / tag
+    out_dir.mkdir(parents=True, exist_ok=True)
+    shots = few_shot_examples() if a.mode == "few" else None
+    meta = dict(model=a.model, mode=a.mode, max_tokens=a.max_tokens, decoding="greedy", thinking=False,
+                backend="transformers", dtype=a.dtype, shots=[s["id"] for s in shots] if shots else None)
+    (out_dir / "meta.json").write_text(json.dumps(meta, indent=2))
+    suf = tok.encode(FORCE_SUFFIX, add_special_tokens=False)
+
+    for split in a.splits:
+        path = out_dir / f"{split}.shard{a.shard}.jsonl"
+        done = {json.loads(l)["id"] for l in open(path)} if path.exists() else set()
+        items = load_split(split, a.n)[a.shard::a.num_shards]
+        enc = []
+        for it in items:
+            if it["id"] in done:
+                continue
+            ids = tok.apply_chat_template(messages(it, a.mode, shots), add_generation_prompt=True,
+                                          enable_thinking=False, tokenize=True)
+            if isinstance(ids, dict) or hasattr(ids, "input_ids"):
+                ids = ids["input_ids"]
+            enc.append((it, list(ids)))
+        enc.sort(key=lambda x: len(x[1]))
+        t0, n_tok = time.time(), 0
+        with open(path, "a") as f:
+            for b in range(0, len(enc), a.batch):
+                chunk = enc[b:b + a.batch]
+                tb = time.time()
+                outs = generate(model, tok, [ids for _, ids in chunk], a.max_tokens)
+                texts = [tok.decode(o, skip_special_tokens=True) for o in outs]
+                cut = [i for i, o in enumerate(outs) if len(o) >= a.max_tokens]
+                if cut:
+                    extra = generate(model, tok, [chunk[i][1] + outs[i] + suf for i in cut], FORCE_TOKENS)
+                    for i, e in zip(cut, extra):
+                        texts[i] += FORCE_SUFFIX + tok.decode(e, skip_special_tokens=True)
+                dt = time.time() - tb
+                for j, ((it, ids), text, o) in enumerate(zip(chunk, texts, outs)):
+                    n_tok += len(o)
+                    f.write(json.dumps(dict(id=it["id"], output=text, prompt_tokens=len(ids), output_tokens=len(o),
+                                            truncated=j in cut, forced=j in cut, batch_seconds=round(dt, 2))) + "\n")
+                f.flush()
+                el = time.time() - t0
+                print(f"[{tag} shard {a.shard}] {split} {min(b + a.batch, len(enc))}/{len(enc)} "
+                      f"{n_tok / el:.0f} tok/s, {el / 60:.1f} min", flush=True)
+
+
+if __name__ == "__main__":
+    main()

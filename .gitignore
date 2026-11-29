@@ -31,3 +31,6 @@ CLAUDE.md
 data/generated/
 docs/STATUS.md
 docs/PLATFORM_NOTES.md
+
+# Local model cache
+.hf_cache/
