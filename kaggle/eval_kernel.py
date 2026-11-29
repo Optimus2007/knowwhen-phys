@@ -1,7 +1,8 @@
 """Kaggle GPU kernel: run KnowWhen-Phys-Bench baselines with transformers.
 
-RUNS below lists (model, mode, n per split, batch). Each run is split across
-the two T4 GPUs with one process per GPU. Outputs land in
+RUNS below lists (model, mode, n per split, batch, shard). With shard=True a
+run is split across the GPUs with one process per GPU. With shard=False one
+process holds the model across all GPUs (for models too big for one T4). Outputs land in
 /kaggle/working/preds/<tag>/ and are downloaded with `kaggle kernels output`.
 """
 import glob
@@ -22,9 +23,14 @@ os.chdir("/kaggle/working/kit")
 n_gpu = max(1, int(subprocess.run(["nvidia-smi", "-L"], capture_output=True, text=True).stdout.count("GPU ")))
 print("GPUs:", n_gpu, flush=True)
 
-for model, mode, n, batch in RUNS:
+for model, mode, n, batch, shard in RUNS:
     procs = []
-    for g in range(n_gpu):
+    if not shard:
+        cmd = [sys.executable, "-m", "src.eval.run_hf", "--model", model, "--mode", mode, "--batch", str(batch),
+               "--max-tokens", str(MAX_TOKENS), "--device-map", "auto", "--out", "/kaggle/working/preds"]
+        cmd += ["--n", str(n)] if n else []
+        procs.append(subprocess.Popen(cmd))
+    for g in range(n_gpu if shard else 0):
         cmd = [sys.executable, "-m", "src.eval.run_hf", "--model", model, "--mode", mode, "--batch", str(batch),
                "--max-tokens", str(MAX_TOKENS), "--shard", str(g), "--num-shards", str(n_gpu),
                "--out", "/kaggle/working/preds"] + (["--n", str(n)] if n else [])

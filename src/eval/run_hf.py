@@ -20,17 +20,17 @@ from src.eval.run_mlx import FORCE_SUFFIX, SPLITS, load_split, tag_for
 FORCE_TOKENS = 48
 
 
-def load_model(name, dtype):
+def load_model(name, dtype, device_map="cuda"):
     from transformers import AutoModelForCausalLM, AutoTokenizer
     tok = AutoTokenizer.from_pretrained(name)
     tok.padding_side = "left"
     if tok.pad_token is None:
         tok.pad_token = tok.eos_token
     try:
-        model = AutoModelForCausalLM.from_pretrained(name, dtype=dtype, device_map="cuda")
+        model = AutoModelForCausalLM.from_pretrained(name, dtype=dtype, device_map=device_map)
     except (ValueError, KeyError):
         from transformers import AutoModelForImageTextToText
-        model = AutoModelForImageTextToText.from_pretrained(name, dtype=dtype, device_map="cuda")
+        model = AutoModelForImageTextToText.from_pretrained(name, dtype=dtype, device_map=device_map)
     model.eval()
     return model, tok
 
@@ -44,7 +44,7 @@ def generate(model, tok, id_lists, max_new):
     for i, x in enumerate(id_lists):
         ids[i, L - len(x):] = torch.tensor(x)
         mask[i, L - len(x):] = 1
-    out = model.generate(input_ids=ids.cuda(), attention_mask=mask.cuda(), max_new_tokens=max_new,
+    out = model.generate(input_ids=ids.to(model.device), attention_mask=mask.to(model.device), max_new_tokens=max_new,
                          do_sample=False, temperature=None, top_p=None, top_k=None, pad_token_id=pad)
     res = []
     eos = set(tok.eos_token_id if isinstance(tok.eos_token_id, list) else [tok.eos_token_id])
@@ -72,9 +72,10 @@ def main():
     ap.add_argument("--num-shards", type=int, default=1)
     ap.add_argument("--out", default="outputs/preds")
     ap.add_argument("--tag", default=None)
+    ap.add_argument("--device-map", default="cuda", help='"auto" splits one model over all GPUs')
     a = ap.parse_args()
 
-    model, tok = load_model(a.model, getattr(torch, a.dtype))
+    model, tok = load_model(a.model, getattr(torch, a.dtype), a.device_map)
     tag = a.tag or tag_for(a.model, a.mode)
     out_dir = Path(a.out) / tag
     out_dir.mkdir(parents=True, exist_ok=True)
