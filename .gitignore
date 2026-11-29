@@ -25,3 +25,6 @@ outputs/
 # macOS and exFAT metadata
 .DS_Store
 ._*
+
+# Local agent instructions (kept on disk only)
+CLAUDE.md
