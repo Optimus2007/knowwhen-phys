@@ -32,3 +32,9 @@ Every Adaption job is logged here: config, dataset ID, job ID, platform win rate
   * Adapted completions are not usable as training targets. Only 191 of 5,000 kept the exact answer, the confidence and a clean JSON line. The rewriter rounds answers (0.9052 to 0.905), sets its own confidence (90 to 95 in the example I read) and in 393 rows breaks the JSON line. Confidence is the thing this project calibrates, so I do not let the rewriter set it.
   * Adapted prompts are usable. 4,317 of 5,000 keep exactly the same scenario numbers once numbered list markers are ignored. The 683 rejects include real damage (a dropped value, "1,510,000" turned into "510") and some harmless additions (example JSON values in the instructions). I reject all of them.
 * Final SFT set `data/adaption/sft_train_v1.jsonl`: 20,000 rows, each scenario once. 4,317 use the Adaption rephrased prompt with the original simulator completion, 15,683 are unchanged. 12% unpredictable. Leakage check passed.
+
+## 2026-11-30: raw upload of the final SFT set (approved)
+
+* Uploaded `data/adaption/sft_train_v1.jsonl` with processing_mode raw (prompt and completion columns). Dataset `91e92855-8acc-4a0a-8641-2787870f253b`, status succeeded, 20,000 rows. Credits used: to be read from the app.
+* `autoscientist.recommend_hyperparams(model="Qwen/Qwen3.5-4B")`: LoRA, r 16, alpha 32, dropout 0, all linear modules, 1 epoch, learning rate 1e-5, cosine schedule with 10% warmup, batch size "max", train_on_inputs false.
+* `get_best_launch_config`: none yet.
