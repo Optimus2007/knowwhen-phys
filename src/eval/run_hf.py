@@ -20,7 +20,7 @@ from src.eval.run_mlx import FORCE_SUFFIX, SPLITS, load_split, tag_for
 FORCE_TOKENS = 48
 
 
-def load_model(name, dtype, device_map="cuda"):
+def load_model(name, dtype, device_map="cuda", adapter=None):
     from transformers import AutoModelForCausalLM, AutoTokenizer
     tok = AutoTokenizer.from_pretrained(name)
     tok.padding_side = "left"
@@ -31,6 +31,11 @@ def load_model(name, dtype, device_map="cuda"):
     except (ValueError, KeyError):
         from transformers import AutoModelForImageTextToText
         model = AutoModelForImageTextToText.from_pretrained(name, dtype=dtype, device_map=device_map)
+    if adapter:
+        from peft import PeftModel
+        model = PeftModel.from_pretrained(model, adapter)
+        model = model.merge_and_unload()  # same speed as the base model
+        print("loaded adapter", adapter, flush=True)
     model.eval()
     return model, tok
 
@@ -85,15 +90,16 @@ def main():
     ap.add_argument("--num-shards", type=int, default=1)
     ap.add_argument("--out", default="outputs/preds")
     ap.add_argument("--tag", default=None)
+    ap.add_argument("--adapter", default=None, help="path to a LoRA adapter directory")
     ap.add_argument("--device-map", default="cuda", help='"auto" splits one model over all GPUs')
     a = ap.parse_args()
 
-    model, tok = load_model(a.model, getattr(torch, a.dtype), a.device_map)
-    tag = a.tag or tag_for(a.model, a.mode)
+    model, tok = load_model(a.model, getattr(torch, a.dtype), a.device_map, a.adapter)
+    tag = a.tag or tag_for(a.model, a.mode, a.adapter)
     out_dir = Path(a.out) / tag
     out_dir.mkdir(parents=True, exist_ok=True)
     shots = few_shot_examples() if a.mode == "few" else None
-    meta = dict(model=a.model, mode=a.mode, max_tokens=a.max_tokens, decoding="greedy", thinking=False,
+    meta = dict(model=a.model, adapter=a.adapter, mode=a.mode, max_tokens=a.max_tokens, decoding="greedy", thinking=False,
                 backend="transformers", dtype=a.dtype, shots=[s["id"] for s in shots] if shots else None)
     (out_dir / "meta.json").write_text(json.dumps(meta, indent=2))
     suf = tok.encode(FORCE_SUFFIX, add_special_tokens=False)
