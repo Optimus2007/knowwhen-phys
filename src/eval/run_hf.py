@@ -27,6 +27,8 @@ def load_model(name, dtype, device_map="cuda", adapter=None):
     if tok.pad_token is None:
         tok.pad_token = tok.eos_token
     try:
+        if adapter:  # Adaption adapters use the multimodal layout (model.language_model.layers...)
+            raise ValueError("load the multimodal class for adapters")
         model = AutoModelForCausalLM.from_pretrained(name, dtype=dtype, device_map=device_map)
     except (ValueError, KeyError):
         from transformers import AutoModelForImageTextToText
@@ -34,6 +36,11 @@ def load_model(name, dtype, device_map="cuda", adapter=None):
     if adapter:
         from peft import PeftModel
         model = PeftModel.from_pretrained(model, adapter)
+        bs = [p for n, p in model.named_parameters() if "lora_B" in n]
+        zero = sum(int(torch.count_nonzero(p) == 0) for p in bs)
+        print(f"adapter: {len(bs)} lora_B tensors, {zero} all zero", flush=True)
+        if not bs or zero:
+            raise RuntimeError("adapter weights did not load (lora_B still zero)")
         model = model.merge_and_unload()  # same speed as the base model
         print("loaded adapter", adapter, flush=True)
     model.eval()
