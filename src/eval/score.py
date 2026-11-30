@@ -96,7 +96,14 @@ def parse(text: str):
     hits = list(_ANS.finditer(text))
     if hits:
         last = hits[-1]
-        raw = json.loads(last.group(1)) if last.group(1)[0] == '"' or last.group(1) in ("true", "false") else last.group(1)
+        g = last.group(1)
+        if g[0] == '"' or g in ("true", "false"):
+            try:
+                raw = json.loads(g, strict=False)
+            except json.JSONDecodeError:
+                raw = g.strip('"')
+        else:
+            raw = g
         c = _CONF.search(text, last.end()) or (list(_CONF.finditer(text)) or [None])[-1]
         raw_c = c.group(1) if c else None
         if raw_c is not None and "." in raw_c:

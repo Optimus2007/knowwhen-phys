@@ -29,6 +29,11 @@ def test_parse(text, ans, conf, strict):
     assert p["answer"] == ans and p["confidence"] == conf and p["strict_json"] == strict and p["ok"]
 
 
+def test_parse_control_characters_and_bad_escapes():
+    assert parse('{"answer": "unpre\ndictable", "x": \\q, "confidence": 40}')["confidence"] == 40
+    assert parse('{"answer": "\\x 3.5", oops "confidence": 40}')["answer"] == 3.5
+
+
 def test_parse_failure_is_neutral():
     p = parse("I think the answer is about 3 m but I ran out of")
     assert p == dict(answer=None, confidence=50.0, ok=False, strict_json=False)
