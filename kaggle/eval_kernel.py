@@ -29,7 +29,7 @@ print("GPUs:", n_gpu, flush=True)
 
 def find_adapter(name):
     hits = [os.path.dirname(p) for p in glob.glob("/kaggle/input/**/adapter_config.json", recursive=True)
-            if name in p]
+            if name.replace("_", "-") in p.replace("_", "-")]
     assert hits, f"adapter {name} not found under /kaggle/input"
     return hits[0]
 
