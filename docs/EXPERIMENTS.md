@@ -49,3 +49,13 @@ Every Adaption job is logged here: config, dataset ID, job ID, platform win rate
 * Adapter: 82 MB zstd tar, base `togethercomputer/Qwen3.5-4B`, 128 LoRA modules (MLP in all 32 layers, attention projections in the 8 full attention layers). Keys use the multimodal layout `model.language_model.layers`. Kept in `outputs/adapters/sft_r1` and in the private Kaggle dataset `optimus2005/kwp-adapter-sft-r1`.
 * Credits used: balance read in the app after the run was still 600 (owner, 2026-11-30). So this run cost nothing so far, or the charge has not posted yet. I will read the balance again later.
 * Own benchmark eval: Kaggle kernel `kwp-ft-sft-r1`, same first 300 items per split as the baselines, zero shot.
+* Result on our bench (Kaggle T4 x2, 2026-12-01, about 13 minutes, adapter load check passed: 128 lora_B tensors, none all zero). Full table with paired bootstrap CIs in `docs/results/sft_r1_vs_base.md`. Pooled over the 900 items, new minus 4B zero shot base:
+  * Better: false abstain 0.34 to 0.08, ECE 0.64 to 0.50, Brier 0.62 to 0.44, valid JSON 0.95 to 1.00, abstain F1 0.24 to 0.35. Outputs hit the 1024 token limit in 0 to 1% of items (base 62 to 66%).
+  * Worse: accuracy 0.31 to 0.26, accuracy on predictable items 0.28 to 0.24, abstain recall 0.81 to 0.47, AURC 0.65 to 0.71.
+  * test_ood_systems is where it breaks: abstain recall 0.95 to 0.16. It never abstained on the 7 chaotic double pendulum angle items or the 5 chaotic acrobot items.
+* What I read in the outputs:
+  * The traces are too short to do the arithmetic. Example: rocket ideal delta v, the model writes the right formula and the right numbers, then states 2400 m/s instead of 3442. Rocket ideal_dv went from 5/5 to 0/5 on test_id, coupled fast mode frequency from 17/20 to 4/20.
+  * It learned to say "I integrate the equations of motion" and then print a number it cannot have computed. Our training traces contain that sentence for items without a closed form, so this is my data's fault.
+  * Abstention follows system and question type, not the dynamics: it abstains on every driven pendulum omega item, predictable or not, and on only 1 of the 60 double pendulum items.
+  * Confidence collapsed to a few values: 59% of answers at 70 to 79 and 31% at 90 or more.
+* Conclusion: one SFT pass taught the format and cut overconfident refusals, but on these items it costs accuracy and does not transfer the idea of chaos to new systems. The next run needs better traces, not more iterations on the same data.
