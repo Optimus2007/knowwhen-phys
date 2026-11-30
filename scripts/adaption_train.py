@@ -1,0 +1,53 @@
+"""Launch an AutoScientist run from a named config, or check on one.
+
+    python scripts/adaption_train.py launch sft_r1
+    python scripts/adaption_train.py status sft_r1
+
+Every launch is logged to outputs/adaption/train_<name>.json and must be
+logged by hand in docs/EXPERIMENTS.md. Only launch configs the owner approved.
+"""
+from __future__ import annotations
+
+import json
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "scripts"))
+
+from adaption_estimate import dump  # noqa: E402  (also loads .env)
+from adaption import Adaption  # noqa: E402
+
+CONFIGS = {
+    # approved 2026-11-30: 1 iteration to measure the real cost, LR 1e-4 instead of the suggested 1e-5
+    "sft_r1": dict(
+        dataset_id="91e92855-8acc-4a0a-8641-2787870f253b",
+        model="Qwen/Qwen3.5-4B",
+        training_method="instruction",
+        data_format="chat",
+        max_iterations=1,
+        hyperparams=dict(learning_rate=1e-4),
+        idempotency_key="knowwhen-phys-sft-r1",
+    ),
+}
+
+
+def main():
+    action, name = sys.argv[1], sys.argv[2]
+    c = Adaption(max_retries=5)
+    log = ROOT / "outputs/adaption" / f"train_{name}.json"
+    if action == "launch":
+        if log.exists() and json.loads(log.read_text()).get("run"):
+            sys.exit(f"{name} was already launched, see {log}")
+        run = dump(c.autoscientist.create(**CONFIGS[name]))
+        log.parent.mkdir(parents=True, exist_ok=True)
+        log.write_text(json.dumps(dict(config=CONFIGS[name], run=run), indent=1, default=str))
+        print(json.dumps(run, indent=1, default=str))
+    elif action == "status":
+        state = json.loads(log.read_text())
+        rid = state["run"].get("experiment_id") or state["run"].get("id")
+        print(json.dumps(dump(c.autoscientist.get(rid)), indent=1, default=str))
+
+
+if __name__ == "__main__":
+    main()

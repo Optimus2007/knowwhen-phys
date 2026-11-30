@@ -38,3 +38,10 @@ Every Adaption job is logged here: config, dataset ID, job ID, platform win rate
 * Uploaded `data/adaption/sft_train_v1.jsonl` with processing_mode raw (prompt and completion columns). Dataset `91e92855-8acc-4a0a-8641-2787870f253b`, status succeeded, 20,000 rows. Credits used: to be read from the app.
 * `autoscientist.recommend_hyperparams(model="Qwen/Qwen3.5-4B")`: LoRA, r 16, alpha 32, dropout 0, all linear modules, 1 epoch, learning rate 1e-5, cosine schedule with 10% warmup, batch size "max", train_on_inputs false.
 * `get_best_launch_config`: none yet.
+
+## 2026-11-30: AutoScientist run sft_r1 (approved)
+
+* Balance before launch: 600 credits (owner read it in the app). This also confirms the Adaptive Data run cost exactly its 50 credit quote and the raw upload was free.
+* Config: dataset `91e92855-8acc-4a0a-8641-2787870f253b`, model `Qwen/Qwen3.5-4B`, training_method instruction, data_format chat, max_iterations 1, learning rate 1e-4 (platform suggested 1e-5), all other hyperparameters from the platform (LoRA r 16, alpha 32, 1 epoch, cosine).
+* Run id `bb365043-8f88-4a22-acf0-0931511836fb`, launched 2026-11-30 12:56 UTC, status running.
+* Purpose: measure the real credit cost of one 4B SFT iteration, then evaluate the adapter on KnowWhen-Phys-Bench.
