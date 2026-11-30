@@ -10,13 +10,16 @@ A row is kept only if:
 * the adapted completion ends in one valid JSON line {answer, units, confidence} whose answer and confidence equal
   the source completion's,
 * the adapted prompt does not leak a test item (scripts/check_leakage.py rules).
-Kept rows are written as {id, prompt, completion}. A summary of every reject
+Kept rows are written as {id, prompt, completion}. With
+--keep-original-completion the adapted prompt is paired with the source
+completion, so only the prompt checks can fail. A summary of every reject
 reason is printed and saved next to the output.
 """
 from __future__ import annotations
 
 import argparse
 import json
+import re
 import sys
 from collections import Counter
 from pathlib import Path
@@ -39,6 +42,14 @@ def first(row, keys):
     return None, None
 
 
+LIST_MARKER = re.compile(r"^\s*(?:#+\s*)?(?:step\s*)?\d+[.):]\s", re.I | re.M)
+
+
+def scenario_numbers(prompt):
+    """Numbers in a prompt, ignoring numbered list markers such as "3. " or "Step 2:"."""
+    return numbers(LIST_MARKER.sub(" ", prompt))
+
+
 def last_line_is_json(text):
     try:
         obj = json.loads(text.strip().splitlines()[-1])
@@ -58,6 +69,8 @@ def main():
     ap.add_argument("adapted")
     ap.add_argument("--source", default=str(ROOT / "data/generated/sft.jsonl"))
     ap.add_argument("--out", required=True)
+    ap.add_argument("--keep-original-completion", action="store_true",
+                    help="use the adapted prompt with the source completion (exact gold answer and confidence)")
     a = ap.parse_args()
 
     src = [json.loads(l) for l in open(a.source)]
@@ -83,9 +96,11 @@ def main():
         if not prompt or not comp:
             reasons["missing prompt or completion"] += 1
             continue
-        if numbers(prompt) != numbers(s["prompt"]):
+        if scenario_numbers(prompt) != scenario_numbers(s["prompt"]):
             reasons["prompt numbers changed"] += 1
             continue
+        if a.keep_original_completion:
+            comp = s["response"]
         p_new, p_old = parse(comp), parse(s["response"])
         if not p_new["strict_json"] or not last_line_is_json(comp):
             reasons["completion JSON invalid"] += 1
