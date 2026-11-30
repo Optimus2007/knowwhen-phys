@@ -47,5 +47,5 @@ Every Adaption job is logged here: config, dataset ID, job ID, platform win rate
 * Purpose: measure the real credit cost of one 4B SFT iteration, then evaluate the adapter on KnowWhen-Phys-Bench.
 * Result: succeeded 2026-11-30, 1 iteration, platform win rate 0.338 (target 0.7). Best hyperparameters as configured: LoRA r 16, alpha 32 on q, k, v, o, gate, up and down projections, learning rate 1e-4, 1 epoch. Training loss 1.78 to 0.16 over 65 steps, eval loss 0.158 at the end, no NaN batches.
 * Adapter: 82 MB zstd tar, base `togethercomputer/Qwen3.5-4B`, 128 LoRA modules (MLP in all 32 layers, attention projections in the 8 full attention layers). Keys use the multimodal layout `model.language_model.layers`. Kept in `outputs/adapters/sft_r1` and in the private Kaggle dataset `optimus2005/kwp-adapter-sft-r1`.
-* Credits used: to be read from the app (balance before was 600).
+* Credits used: balance read in the app after the run was still 600 (owner, 2026-11-30). So this run cost nothing so far, or the charge has not posted yet. I will read the balance again later.
 * Own benchmark eval: Kaggle kernel `kwp-ft-sft-r1`, same first 300 items per split as the baselines, zero shot.
