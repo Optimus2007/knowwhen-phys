@@ -20,6 +20,8 @@ MAX_TOKENS = __MAX_TOKENS__
 
 subprocess.run([sys.executable, "-m", "pip", "install", "-q", "transformers==5.24.1", "peft"], check=True)
 subprocess.run([sys.executable, "-m", "pip", "install", "-q", "flash-linear-attention"], check=False)
+# peft refuses to build LoRA layers next to the old torchao in the Kaggle image; we do not use torchao
+subprocess.run([sys.executable, "-m", "pip", "uninstall", "-y", "-q", "torchao"], check=False)
 
 kit = os.path.dirname(os.path.dirname(glob.glob("/kaggle/input/**/bench/manifest.json", recursive=True)[0]))
 shutil.copytree(kit, "/kaggle/working/kit", dirs_exist_ok=True)
@@ -34,6 +36,7 @@ def find_adapter(name):
     return hits[0]
 
 
+failed = False
 for run in RUNS:
     model, mode, n, batch, shard = run[:5]
     extra = ["--adapter", find_adapter(run[5])] if len(run) > 5 and run[5] else []
@@ -50,4 +53,6 @@ for run in RUNS:
         procs.append(subprocess.Popen(cmd, env=dict(os.environ, CUDA_VISIBLE_DEVICES=str(g))))
     codes = [p.wait() for p in procs]
     print(model, mode, "exit codes", codes, flush=True)
+    failed = failed or any(codes)
 shutil.rmtree("/kaggle/working/kit")
+sys.exit(1 if failed else 0)
