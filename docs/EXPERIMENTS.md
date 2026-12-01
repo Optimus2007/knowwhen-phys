@@ -91,3 +91,4 @@ Every Adaption job is logged here: config, dataset ID, job ID, platform win rate
 * Confidence targets from sft_r2 on val (`outputs/results/conf_table_sft_r2_val.json`), except the 8 newly stepped types, which get 75. Their measured accuracy came from a model trained without the steps, so it would teach underconfidence on exactly the items the steps should fix. 75 is my assumption, to be replaced by run 3's measured accuracy.
 * File `data/adaption/sft_train_v3.jsonl`: same 20,000 prompts and answers, 2,398 unpredictable, no integration claims, leakage check passed.
 * Run config: identical to sft_r1 and sft_r2 except the dataset.
+* Raw upload of `data/adaption/sft_train_v3.jsonl`: dataset `0956fbd0-72db-459b-b2d8-8c8a26f65f5b`, succeeded, 20,000 rows. Launch of sft_r3 is waiting for the owner (`python scripts/adaption_train.py launch sft_r3`).

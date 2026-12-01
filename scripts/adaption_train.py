@@ -39,6 +39,16 @@ CONFIGS = {
         hyperparams=dict(learning_rate=1e-4),
         idempotency_key="knowwhen-phys-sft-r2",
     ),
+    # same settings, version 3 traces with written out arithmetic (dataset uploaded 2026-12-02)
+    "sft_r3": dict(
+        dataset_id="0956fbd0-72db-459b-b2d8-8c8a26f65f5b",
+        model="Qwen/Qwen3.5-4B",
+        training_method="instruction",
+        data_format="chat",
+        max_iterations=1,
+        hyperparams=dict(learning_rate=1e-4),
+        idempotency_key="knowwhen-phys-sft-r3",
+    ),
 }
 
 
