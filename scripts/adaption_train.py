@@ -29,6 +29,16 @@ CONFIGS = {
         hyperparams=dict(learning_rate=1e-4),
         idempotency_key="knowwhen-phys-sft-r1",
     ),
+    # approved 2026-12-01 (balance 600): same settings as sft_r1, only the data changes (version 2 traces)
+    "sft_r2": dict(
+        dataset_id="c490acfb-755d-4a4e-b6de-040c6fbf6b54",
+        model="Qwen/Qwen3.5-4B",
+        training_method="instruction",
+        data_format="chat",
+        max_iterations=1,
+        hyperparams=dict(learning_rate=1e-4),
+        idempotency_key="knowwhen-phys-sft-r2",
+    ),
 }
 
 

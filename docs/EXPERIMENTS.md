@@ -70,3 +70,10 @@ Every Adaption job is logged here: config, dataset ID, job ID, platform win rate
   * The sentence about predictability uses only cues the model can compute from the prompt: energy against the threshold for going over the top (84% of unpredictable pendulum items are within 10% of it, against 9% of predictable ones), eccentricity (above 0.9 for every unpredictable orbit period and apoapsis item), how many periods or orbits ahead the question asks, and strong periodic driving. Version 1 quoted ensemble spreads and Lyapunov rates from the simulator, which the model cannot know.
   * Confidence target per system, question type and class = sft_r1 accuracy on val, pulled toward a prior by method with 10 pseudo counts (`scripts/conf_table.py`). For "unpredictable" targets it is the share of sft_r1's "unpredictable" answers on that question type that were right. This is a target for the next model measured on the previous one, so if run 2 gets more accurate it will be underconfident, which the next round can correct.
 * Result file `data/adaption/sft_train_v2.jsonl`: 20,000 rows, 2,398 unpredictable, no integration claims left, leakage check passed, confidences spread from 5 to 95.
+
+## 2026-12-01: AutoScientist run sft_r2 (approved)
+
+* Balance before launch: 600 credits (owner read it in the app). Run 1 had not changed it.
+* Raw upload of `data/adaption/sft_train_v2.jsonl`: dataset `c490acfb-755d-4a4e-b6de-040c6fbf6b54`, succeeded, 20,000 rows.
+* Config: identical to sft_r1 except the dataset (Qwen/Qwen3.5-4B, instruction, chat, 1 iteration, learning rate 1e-4, platform defaults otherwise), so any change in results comes from the version 2 traces.
+* Run id `f1d849ef-20dd-4749-bd22-ed77902955f7`, launched 2026-12-01 14:48 UTC, status running.
