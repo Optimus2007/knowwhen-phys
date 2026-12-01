@@ -59,3 +59,14 @@ Every Adaption job is logged here: config, dataset ID, job ID, platform win rate
   * Abstention follows system and question type, not the dynamics: it abstains on every driven pendulum omega item, predictable or not, and on only 1 of the 60 double pendulum items.
   * Confidence collapsed to a few values: 59% of answers at 70 to 79 and 31% at 90 or more.
 * Conclusion: one SFT pass taught the format and cut overconfident refusals, but on these items it costs accuracy and does not transfer the idea of chaos to new systems. The next run needs better traces, not more iterations on the same data.
+
+## 2026-12-01: sft_r1 on the validation split, and version 2 traces
+
+* Eval of the sft_r1 adapter on all 1000 val items (`data/generated/val.jsonl`, same 7 systems as training, never trained on). Kaggle kernel `kwp-ft-sft-r1-val`, free. Accuracy 0.28, accuracy on predictable items 0.24, abstain recall 0.57, false abstain 0.09, abstain precision 0.43, ECE 0.48, Brier 0.42, valid JSON 1.00. So run 1 is weak even on the systems it was trained on.
+* Accuracy per question type (`outputs/results/conf_table_sft_r1_val.json`): 0 to 16% on every numeric item without a closed form, 0% on orbit period, apoapsis and pendulum max height, 6% on rocket ideal delta v, 37 to 75% on yes/no items. An "unpredictable" answer was right 35 to 60% of the time. Run 1 was trained to say 50 to 90 on most of these.
+* Version 2 traces (`src/gen/traces_v2.py`, `scripts/build_sft_v2.py`), same 20,000 prompts and answers as `sft_train_v1.jsonl`:
+  * Claims of integration, simulation or numerical search are rewritten as estimates, and numeric items without a closed form end with "I cannot do this exactly by hand, so this number is a rough estimate."
+  * The rocket equation shows each step (mass ratio, its log, Isp g0, product).
+  * The sentence about predictability uses only cues the model can compute from the prompt: energy against the threshold for going over the top (84% of unpredictable pendulum items are within 10% of it, against 9% of predictable ones), eccentricity (above 0.9 for every unpredictable orbit period and apoapsis item), how many periods or orbits ahead the question asks, and strong periodic driving. Version 1 quoted ensemble spreads and Lyapunov rates from the simulator, which the model cannot know.
+  * Confidence target per system, question type and class = sft_r1 accuracy on val, pulled toward a prior by method with 10 pseudo counts (`scripts/conf_table.py`). For "unpredictable" targets it is the share of sft_r1's "unpredictable" answers on that question type that were right. This is a target for the next model measured on the previous one, so if run 2 gets more accurate it will be underconfident, which the next round can correct.
+* Result file `data/adaption/sft_train_v2.jsonl`: 20,000 rows, 2,398 unpredictable, no integration claims left, leakage check passed, confidences spread from 5 to 95.
