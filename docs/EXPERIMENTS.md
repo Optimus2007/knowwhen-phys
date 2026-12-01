@@ -77,3 +77,6 @@ Every Adaption job is logged here: config, dataset ID, job ID, platform win rate
 * Raw upload of `data/adaption/sft_train_v2.jsonl`: dataset `c490acfb-755d-4a4e-b6de-040c6fbf6b54`, succeeded, 20,000 rows.
 * Config: identical to sft_r1 except the dataset (Qwen/Qwen3.5-4B, instruction, chat, 1 iteration, learning rate 1e-4, platform defaults otherwise), so any change in results comes from the version 2 traces.
 * Run id `f1d849ef-20dd-4749-bd22-ed77902955f7`, launched 2026-12-01 14:48 UTC, status running.
+* Result: succeeded 2026-12-01 15:46 UTC, 1 iteration, platform win rate 0.142 (run 1: 0.338). Hyperparameters as configured. Adapter: base `togethercomputer/Qwen3.5-4B`, r 16, alpha 32, 128 LoRA modules, none all zero. Kept in `outputs/adapters/sft_r2` and the private Kaggle dataset `optimus2005/kwp-adapter-sft-r2`.
+* The platform win rate fell, but the platform's judge does not know our gold answers, and run 2 is trained to call its numeric answers rough estimates with low confidence. Our own bench decides.
+* Own bench eval: Kaggle kernels `kwp-ft-sft-r2` (first 300 per test split) and `kwp-ft-sft-r2-val` (1000 val items).
