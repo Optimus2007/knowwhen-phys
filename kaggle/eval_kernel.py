@@ -17,6 +17,7 @@ os.environ["PYTORCH_CUDA_ALLOC_CONF"] = "expandable_segments:True"
 
 RUNS = __RUNS__
 MAX_TOKENS = __MAX_TOKENS__
+SPLITS = []  # empty means the three test splits; ["val"] scores the validation split
 
 subprocess.run([sys.executable, "-m", "pip", "install", "-q", "transformers==5.24.1", "peft"], check=True)
 subprocess.run([sys.executable, "-m", "pip", "install", "-q", "flash-linear-attention"], check=False)
@@ -40,6 +41,7 @@ failed = False
 for run in RUNS:
     model, mode, n, batch, shard = run[:5]
     extra = ["--adapter", find_adapter(run[5])] if len(run) > 5 and run[5] else []
+    extra += ["--splits", *SPLITS] if SPLITS else []
     procs = []
     if not shard:
         cmd = [sys.executable, "-m", "src.eval.run_hf", "--model", model, "--mode", mode, "--batch", str(batch),

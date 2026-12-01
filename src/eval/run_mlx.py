@@ -28,7 +28,9 @@ SPLITS = ["test_id", "test_ood_params", "test_ood_systems"]
 
 
 def load_split(split, n=None):
-    rows = [json.loads(l) for l in open(ROOT / "bench" / f"{split}.jsonl")]
+    """A bench test split, or "val" (data/generated/val.jsonl, never used for training)."""
+    path = ROOT / "data/generated/val.jsonl" if split == "val" else ROOT / "bench" / f"{split}.jsonl"
+    rows = [json.loads(l) for l in open(path)]
     return rows[:n] if n else rows
 
 

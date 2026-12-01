@@ -19,7 +19,8 @@ SHOW = ["acc", "acc_pred", "abst_recall", "false_abst", "bal_acc", "ece", "brier
 
 
 def bench_items(split):
-    return {d["id"]: d for d in map(json.loads, open(ROOT / "bench" / f"{split}.jsonl"))}
+    path = ROOT / "data/generated/val.jsonl" if split == "val" else ROOT / "bench" / f"{split}.jsonl"
+    return {d["id"]: d for d in map(json.loads, open(path))}
 
 
 def score_dir(d: Path, B=1000):
