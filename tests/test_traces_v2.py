@@ -47,3 +47,16 @@ def test_confidence_table_and_rounding():
     assert confidence(r, {"pendulum|angle_at_t|P": 12.4}) == 10
     assert confidence(r, {"pendulum|angle_at_t|P": 0.0}) == 5
     assert confidence(dict(r, predictable=False)) == 70
+
+
+def test_stepped_cores_match_gold():
+    from src.gen.steps import BUILDERS, stepped_core
+    n = 0
+    for r in rows():
+        if (r["system"], r["qtype"]) in BUILDERS and r["predictable"]:
+            core = stepped_core(r)
+            assert core is not None, r["id"]
+            new = rewrite(r, steps=True)
+            assert core in new["reasoning"] and parse(new["response"])["answer"] == parse(r["response"])["answer"]
+            n += 1
+    assert n > 0

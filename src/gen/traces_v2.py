@@ -25,6 +25,7 @@ import numpy as np
 
 from src.gen.render import response
 from src.gen.spec import fmt
+from src.gen.steps import orbit_context, stepped_core
 
 ESTIMATE = "I cannot do this exactly by hand, so this number is a rough estimate."
 UNPRED_END = "I cannot forecast this reliably."
@@ -85,7 +86,9 @@ def pend_energy_ratio(p):
     return ((1 - math.cos(math.radians(p["th0"]))) + p["L"] * p["w0"] ** 2 / (2 * p["g"])) / 2
 
 
-def eccentricity(core):
+def eccentricity(core, p=None):
+    if p and {"h0", "v0", "gam"} <= set(p):
+        return orbit_context(p)[1].get("e")
     m = re.search(r"eccentricity (\d+(?:\.\d+)?)", core)
     return float(m.group(1)) if m else None
 
@@ -114,7 +117,7 @@ def cue_sentence(r):
         return (f"An energy of {fmt(e, 3)} of the top is not close to the threshold for going over, so a 0.1% error "
                 "only shifts the angle slightly.")
     if sysname == "orbit":
-        ecc = eccentricity(r["reasoning_core"])
+        ecc = eccentricity(r["reasoning_core"], p)
         if r["qtype"] in ("altitude_at_t", "speed_at_t") and n is not None:
             if not pred:
                 return (f"The question looks {fmt(n, 2)} orbits ahead. A 0.1% error in the speed changes the period, and the "
@@ -156,9 +159,13 @@ def confidence(r, table=None):
     return int(5 * round(float(np.clip(c, 5, 95)) / 5))
 
 
-def rewrite(r, table=None):
-    """Return dict(reasoning, response, confidence) for one version 1 row."""
-    core = r["reasoning_core"]
+def rewrite(r, table=None, steps=False):
+    """Return dict(reasoning, response, confidence) for one version 1 row.
+
+    steps=True (version 3) replaces the core of closed form questions with
+    written out arithmetic from src/gen/steps.py when it matches the gold answer.
+    """
+    core = (steps and stepped_core(r)) or r["reasoning_core"]
     for pat, rep in HONEST:
         core = re.sub(pat, rep, core)
     if not r["predictable"] and r["method"] != "closed_form":
