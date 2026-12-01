@@ -92,3 +92,4 @@ Every Adaption job is logged here: config, dataset ID, job ID, platform win rate
 * File `data/adaption/sft_train_v3.jsonl`: same 20,000 prompts and answers, 2,398 unpredictable, no integration claims, leakage check passed.
 * Run config: identical to sft_r1 and sft_r2 except the dataset.
 * Raw upload of `data/adaption/sft_train_v3.jsonl`: dataset `0956fbd0-72db-459b-b2d8-8c8a26f65f5b`, succeeded, 20,000 rows. Owner approved the launch. Run id `ab14fb45-e99e-4a18-a3ee-14f0d9ff4691`, launched 2026-12-01 18:45 UTC, status running.
+* Result: succeeded 2026-12-01 19:21 UTC, platform win rate 0.159. Adapter: 128 LoRA modules, none all zero, in `outputs/adapters/sft_r3` and the private Kaggle dataset `optimus2005/kwp-adapter-sft-r3`. Bench evals: kernels `kwp-ft-sft-r3` (test) and `kwp-ft-sft-r3-val`.

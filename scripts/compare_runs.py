@@ -26,6 +26,7 @@ BASE = ("Qwen3.5-4B zero shot", K / "base-a/preds/Qwen3.5-4B__zero")
 CANDIDATES = {
     "sft_r1": ("4B + SFT run 1, zero shot", K / "ft-sft-r1/preds/Qwen3.5-4B+kwp-adapter-sft-r1__zero"),
     "sft_r2": ("4B + SFT run 2, zero shot", K / "ft-sft-r2/preds/Qwen3.5-4B+kwp-adapter-sft-r2__zero"),
+    "sft_r3": ("4B + SFT run 3, zero shot", K / "ft-sft-r3/preds/Qwen3.5-4B+kwp-adapter-sft-r3__zero"),
 }
 COLS = ["acc", "acc_pred", "abst_recall", "false_abst", "abst_f1", "bal_acc", "ece", "brier", "aurc", "strict_json"]
 LOWER_BETTER = {"false_abst", "ece", "brier", "aurc"}
