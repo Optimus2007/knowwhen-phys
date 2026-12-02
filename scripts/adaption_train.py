@@ -59,6 +59,16 @@ CONFIGS = {
         hyperparams=dict(learning_rate=1e-4),
         idempotency_key="knowwhen-phys-sft-r4",
     ),
+    # alignment (SFT on chosen, then DPO) on 18,992 preference pairs: abstain, commit and confidence pairs
+    "align_r1": dict(
+        dataset_id="f4003ba3-fb79-40c8-ab74-8b1eef6a4a78",
+        model="Qwen/Qwen3.5-4B",
+        training_method="alignment",
+        data_format="chat",
+        max_iterations=1,
+        hyperparams=dict(learning_rate=1e-4),
+        idempotency_key="knowwhen-phys-align-r1",
+    ),
 }
 
 

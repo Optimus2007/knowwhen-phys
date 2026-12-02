@@ -139,3 +139,10 @@ Every Adaption job is logged here: config, dataset ID, job ID, platform win rate
 * Prompts come from the dpo split (13,000 items, never trained on) and a new split `dpo_abstain` (seed 6001, training and extra systems, rebalanced toward unpredictable items), because the dpo split is only about 4% unpredictable.
 * Confidence targets come from the run 4 val table and the approximation table. Per item targets from the sampling pass are not in yet.
 * Built `data/adaption/dpo_pairs_v1.jsonl`: 18,992 pairs (2,772 abstain, 2,632 commit, 13,588 conf). `dpo_abstain` gave 6,000 items, 1,292 unpredictable. My first mix had 7,639 commit pairs against 2,772 abstain, which would push the model further away from abstaining, so the commit share is now 0.16, giving about as many commit pairs as abstain pairs. 8 prompts that also appear in SFT v5 are dropped. Leakage check against the test sets passed.
+
+## 2026-12-02: alignment run 1 (launched with the owner's OK)
+
+* Dataset: `dpo_pairs_v1` raw preference upload, id f4003ba3-fb79-40c8-ab74-8b1eef6a4a78, 18,992 rows, upload succeeded.
+* Run: align_r1, id 2ac544db-0234-4b07-ba2b-27268c0f7cdf, Qwen/Qwen3.5-4B, training_method read back as "alignment" (SFT on chosen, then DPO), 1 iteration, learning rate 1e-4, batch size max. Balance before launch: 600.
+* First launch attempt failed with 400 because a raw upload renames its columns, so `column_mapping` with the original names does not match. Launching without it worked, as for the SFT runs.
+* Confidence targets in this set come from the run 4 val table; the per item targets from the sampling pass were not ready.
