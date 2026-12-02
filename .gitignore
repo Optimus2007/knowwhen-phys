@@ -35,3 +35,5 @@ docs/PLATFORM_NOTES.md
 # Local model cache
 .hf_cache/
 data/adaption/
+research_notes/
+reports/
