@@ -160,5 +160,5 @@ Every Adaption job is logged here: config, dataset ID, job ID, platform win rate
 
 * Plan after alignment run 1 failed: a DPO warm start from a good SFT adapter, with learning rate 5e-6 and `rpo_alpha` 1.0 (adds an SFT loss on the chosen answers, which is exactly what fell in alignment run 1). The warm start needs the adapter in a private Hugging Face repo and an HF token, which is not set up yet.
 * Meanwhile run 5 is plain SFT on version 5: 23,000 rows (version 4, plus 2,659 hand approximation rows, plus 3,000 Duffing and elastic pendulum rows), 3,598 unpredictable, confidence from the run 4 val table with every stepped type now measured (apoapsis 83, crashes 90, pendulum energy 79). Leakage check passed.
-* Raw upload `knowwhen-phys-sft-v5`, dataset id 4404eba9-fd62-4f5b-bb36-df10df12f00c, succeeded. Config `sft_r5` uses the same settings as run 4.
+* Raw upload `knowwhen-phys-sft-v5`, dataset id 4404eba9-fd62-4f5b-bb36-df10df12f00c, succeeded. Config `sft_r5` uses the same settings as run 4. Launched with the owner's OK at 17:19 IST, run id 43457b91-e692-49e8-ad29-544891106973, balance 600 before launch.
 * Pairs v2 (`data/adaption/dpo_pairs_v2.jsonl`) built for the warm start DPO: same 18,992 pairs, 1,401 with per item confidence targets from the sampling pass. Not uploaded.
