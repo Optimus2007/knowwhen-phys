@@ -114,3 +114,10 @@ Every Adaption job is logged here: config, dataset ID, job ID, platform win rate
 * In version 5 these 2,659 rows answer with the approximation's own value. Their confidence is the measured share inside the tolerance for that question type and bin (5 pseudo counts toward the type rate), times 0.85. 0.85 is about the share of stepped closed form questions sft_r3 carried out correctly on val, which I use as the chance the model executes the steps right. That factor is an assumption to be replaced by measurement.
 * Effect on labels: 41 of 756 yes/no approximation rows now disagree with the simulator, and 391 of 1,903 numeric approximation rows are outside the tolerance. Those rows teach a method that is sometimes wrong, with the confidence saying how often.
 * Not yet done: rocket ascent (a no drag approximation is inside the tolerance only 12 to 18% of the time, so rockets keep the old low confidence estimate), cartpole, driven pendulum.
+
+## 2026-12-02: extra chaotic training systems (free, not uploaded)
+
+* `src/gen/q_extra.py` adds two training only systems with chaotic and regular parameter windows: a driven, damped double well (Duffing) and an elastic pendulum near and away from the 2:1 stretch to swing resonance. Neither is a held out system. TRAIN_SYSTEMS and the test splits are unchanged; the new rows live in a separate split `sft_extra` (seed 5001).
+* Generated 3,000 items, 1,200 unpredictable (rebalanced to 40%), 0 near duplicates of test items.
+* The predictability sentence for the chaotic systems now names a general rule (a nonlinear system that is driven or has two or more coupled motions can be chaotic, and more natural periods ahead means less predictable) plus the system's own cue. Labels still come from the simulator ensemble; the trace never quotes simulator numbers.
+* Version 5 draft (`data/adaption/sft_train_v5.jsonl`): version 4 plus the approximations plus these 3,000 rows. 23,000 rows, 3,598 unpredictable, leakage check passed. Not uploaded.

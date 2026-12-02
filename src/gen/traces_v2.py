@@ -100,6 +100,23 @@ def periods_ahead(r):
     return None
 
 
+GENERAL_RULE = ("As a rule, a nonlinear system that is driven or has two or more coupled motions can be chaotic, "
+                "and the more natural periods ahead a question looks, the less predictable it is.")
+
+
+def _elp_ratio(p):
+    leq = p["L0"] + p["m"] * 9.81 / p["k"]
+    return math.sqrt(p["k"] / p["m"]) / math.sqrt(9.81 / leq)
+
+
+CHAOS_CUES = {
+    "duffing": (lambda p: "a driven, damped particle in a double well",
+                "A driven double well can hop between the wells irregularly, which is chaotic."),
+    "elastic_pendulum": (lambda p: f"a spring pendulum whose stretch to swing frequency ratio is {fmt(_elp_ratio(p), 3)}",
+                         "The swing and the stretch exchange energy, irregularly near a 2:1 ratio and at large amplitude, which is chaotic."),
+}
+
+
 def cue_sentence(r):
     """Why the answer is or is not predictable, using only quantities the model can get from the prompt."""
     sysname, pred, p = r["system"], r["predictable"], r["params"]
@@ -110,6 +127,12 @@ def cue_sentence(r):
         return s + (" Motion like this is often chaotic. Small differences in the start grow over time, and after this "
                     "long a 0.1% error can change the answer completely." if not pred else
                     " Here the damping and the drive keep the motion regular, so small errors in the start stay small.")
+    if sysname in CHAOS_CUES:
+        what, why = CHAOS_CUES[sysname]
+        s = f"The question looks {fmt(n, 2)} natural periods ahead for {what(p)}."
+        return s + (f" {why} {GENERAL_RULE} After this long a 0.1% error in the start can change the answer completely."
+                    if not pred else
+                    f" {GENERAL_RULE} Here the motion stays regular over this horizon, so small errors in the start stay small.")
     if sysname == "pendulum" and r["qtype"] == "angle_at_t":
         e = pend_energy_ratio(p)
         if not pred:

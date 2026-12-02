@@ -103,3 +103,15 @@ def test_dpo_rejected_differs_from_chosen():
         assert rj["answer"] != cj["answer"]
         if not it["predictable"]:
             assert kind == "confident_guess"
+
+
+def test_extra_systems_build_and_stay_out_of_test_splits():
+    from src.gen.build import SPLITS, make_item
+    from src.gen.q_extra import EXTRA_SYSTEMS
+    from src.gen.spec import HELDOUT_SYSTEMS, TRAIN_SYSTEMS
+    assert not set(EXTRA_SYSTEMS) & (set(TRAIN_SYSTEMS) | set(HELDOUT_SYSTEMS))
+    assert all(set(SPLITS[s]["systems"]) <= set(TRAIN_SYSTEMS) | set(HELDOUT_SYSTEMS)
+               for s in ("test_id", "test_ood_params", "test_ood_systems"))
+    items = [make_item("sft_extra", i) for i in range(4)]
+    assert {it["system"] for it in items} == set(EXTRA_SYSTEMS)
+    assert all(it["prompt"] and it["response"] for it in items)

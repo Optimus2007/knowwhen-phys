@@ -35,6 +35,7 @@ def main():
                     help="confidence for newly stepped question types, whose measured accuracy is from the unstepped model")
     ap.add_argument("--new-steps", nargs="*", default=None,
                     help="system|qtype keys whose steps are new in this version (default: every stepped type)")
+    ap.add_argument("--extra", default=None, help="extra rows to append, e.g. data/generated/sft_extra.jsonl")
     ap.add_argument("--approx", action="store_true",
                     help="version 5: hand approximations for questions without a closed form, answer = approximation")
     a = ap.parse_args()
@@ -59,8 +60,15 @@ def main():
         claims += bool(CLAIMS.search(new["reasoning"]))
         conf[new["confidence"]] += 1
         out.append(dict(id=v1["id"], prompt=v1["prompt"], completion=new["response"], source=v1["source"]))
+    if a.extra:
+        for s in map(json.loads, open(a.extra)):
+            new = rewrite(s, table, steps=a.steps, approx_table=approx_table)
+            assert parse(new["response"])["strict_json"], s["id"]
+            claims += bool(CLAIMS.search(new["reasoning"]))
+            conf[new["confidence"]] += 1
+            out.append(dict(id=s["id"], prompt=s["prompt"], completion=new["response"], source="extra_system"))
     Path(a.out).write_text("".join(json.dumps(r) + "\n" for r in out))
-    summary = dict(rows=len(out), conf_table=a.conf_table, steps=a.steps, stepped_rows=stepped,
+    summary = dict(rows=len(out), extra=a.extra, conf_table=a.conf_table, steps=a.steps, stepped_rows=stepped,
                    stepped_prior=a.stepped_prior if a.steps else None, approx=a.approx,
                    approx_rows=sum(1 for s in src.values() if a.approx and approx(s)), answers_changed=changed,
                    leftover_claims=claims,

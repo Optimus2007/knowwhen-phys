@@ -23,7 +23,8 @@ from pathlib import Path
 
 import numpy as np
 
-from src.gen import q_heldout, q_train  # noqa: F401  (registers questions)
+from src.gen import q_extra, q_heldout, q_train  # noqa: F401  (registers questions)
+from src.gen.q_extra import EXTRA_SYSTEMS
 from src.gen.render import answer_value, confidence_target, predictability_sentence, response
 from src.gen import spec
 from src.gen.spec import GENERATOR_VERSION, HELDOUT_SYSTEMS, QUESTIONS, TRAIN_SYSTEMS, evaluate, tolerance
@@ -39,9 +40,11 @@ SPLITS = {
     "val":              dict(seed=2001, systems=TRAIN_SYSTEMS, ood=False, n=1000, out=DATA),
     "sft":              dict(seed=3001, systems=TRAIN_SYSTEMS, ood=False, n=20000, out=DATA),
     "dpo":              dict(seed=4001, systems=TRAIN_SYSTEMS, ood=False, n=13000, out=DATA),
+    # extra chaotic training systems (src/gen/q_extra.py), about 40% unpredictable after rebalancing
+    "sft_extra":        dict(seed=5001, systems=EXTRA_SYSTEMS, ood=False, n=3000, out=DATA, unp=0.4),
 }
 TEST_SPLITS = ["test_id", "test_ood_params", "test_ood_systems"]
-TRAIN_SPLITS = ["val", "sft", "dpo"]
+TRAIN_SPLITS = ["val", "sft", "dpo", "sft_extra"]
 
 
 def _clean(x):
@@ -138,7 +141,7 @@ POOL_FACTOR = 2.5
 TARGET_UNPREDICTABLE = 0.20
 
 
-def rebalance(items, n):
+def rebalance(items, n, target=None):
     """Training splits only: raise the share of unpredictable items to about 20%.
 
     Natural sampling gives only about 5 to 10% unpredictable items, too few to
@@ -146,7 +149,7 @@ def rebalance(items, n):
     """
     unp = [it for it in items if not it["predictable"]]
     pred = [it for it in items if it["predictable"]]
-    k_u = min(len(unp), int(round(TARGET_UNPREDICTABLE * n)))
+    k_u = min(len(unp), int(round((target or TARGET_UNPREDICTABLE) * n)))
     k_p = min(len(pred), n - k_u)
     chosen = unp[:k_u] + pred[:k_p]
     return sorted(chosen, key=lambda it: it["id"])
@@ -191,7 +194,7 @@ def main():
             before = len(items)
             items = [it for it in items if not nd.is_leak(it)]
             print(f"{s}: dropped {before - len(items)} near duplicates of test items", file=sys.stderr)
-            items = rebalance(items, n)
+            items = rebalance(items, n, SPLITS[s].get("unp"))
         elif len(items) < n:
             raise SystemExit(f"{s}: only {len(items)} of {n} items built")
         write_jsonl(SPLITS[s]["out"] / f"{s}.jsonl", items)
