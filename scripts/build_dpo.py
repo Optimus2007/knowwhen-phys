@@ -61,7 +61,10 @@ def main():
     ap.add_argument("--abstain", default=str(ROOT / "data/generated/dpo_abstain.jsonl"))
     ap.add_argument("--sft-source", default=str(ROOT / "data/generated/sft.jsonl"), help="for the approximation table")
     ap.add_argument("--conf-table", required=True)
-    ap.add_argument("--commit-share", type=float, default=0.25, help="share of predictable dpo items used as commit pairs")
+    ap.add_argument("--commit-share", type=float, default=0.16,
+                    help="share of predictable items used as commit pairs; about as many commit as abstain pairs, "
+                         "since run 4 already abstains too little")
+    ap.add_argument("--exclude", default=str(ROOT / "data/adaption/sft_train_v5.jsonl"), help="drop prompts already in this SFT set")
     ap.add_argument("--out", default=str(ROOT / "data/adaption/dpo_pairs_v1.jsonl"))
     ap.add_argument("--seed", type=int, default=11)
     a = ap.parse_args()
@@ -97,14 +100,17 @@ def main():
             ans = ("yes" if ans else "no") if isinstance(ans, bool) else ans
             add(r, "conf", new["response"], response(new["reasoning"], ans, r["units"], off))
 
-    for r in map(json.loads, open(a.abstain)):
-        pair(r, "commit")
-    for r in map(json.loads, open(a.dpo)):
-        pair(r, "commit" if rng.random() < a.commit_share else "conf")
+    seen = {json.loads(l)["prompt"] for l in open(a.exclude)} if Path(a.exclude).exists() else set()
+    for path in (a.abstain, a.dpo):
+        for r in map(json.loads, open(path)):
+            if r["prompt"] in seen:
+                kinds["skipped_in_sft"] += 1
+                continue
+            pair(r, "commit" if rng.random() < a.commit_share else "conf")
 
     rng.shuffle(out)
     Path(a.out).write_text("".join(json.dumps(x) + "\n" for x in out))
-    summary = dict(pairs=len(out), kinds=dict(kinds), conf_table=a.conf_table,
+    summary = dict(pairs=len(out), kinds=dict(kinds), commit_share=a.commit_share, conf_table=a.conf_table,
                    by_system=dict(Counter(x["system"] for x in out)))
     Path(a.out).with_suffix(".summary.json").write_text(json.dumps(summary, indent=1))
     print(json.dumps(summary, indent=1))
