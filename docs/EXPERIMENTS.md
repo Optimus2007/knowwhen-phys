@@ -132,3 +132,9 @@ Every Adaption job is logged here: config, dataset ID, job ID, platform win rate
 * sft_r4 val result, run 3 then run 4: accuracy on predictable items 0.32 to 0.37, ECE 0.06 to 0.04, Brier 0.16 to 0.13, AURC 0.43 to 0.41, false abstain 0.12 to 0.03, abstain recall 0.75 to 0.28. Orbit apoapsis 0/19 to 15/19 and crashes 15/19 to 17/19, so the smaller eccentricity step worked.
 * Why abstention fell: not the hyperparameters (identical, 69 vs 70 steps, final eval loss 0.127 vs 0.121) and hardly the data (unpredictable rows: same 2,398 rows and traces, mean confidence 54.6 vs 54.1). My reading, not tested: on chaotic systems the answer and "unpredictable" are close to a tie for the model, so the threshold moves between runs. Run 4 abstains much less and also wrongly abstains much less. This needs a training signal aimed at the decision itself, such as DPO pairs of "unpredictable" against an answer on the same prompt.
 * Best model so far is a trade off: run 3 for abstention (test recall 0.61), run 4 for accuracy and calibration.
+
+## 2026-12-02: preference pairs for abstention (built locally, not uploaded)
+
+* `scripts/build_dpo.py` makes three kinds of pair. Abstain: an unpredictable item where chosen says "unpredictable" and rejected has the same working but claims the motion is regular and gives the nominal value. Commit: a predictable item where chosen answers and rejected gives up. Conf: same text and answer, confidence 40 points off the measured target, so DPO does not drift toward overconfidence.
+* Prompts come from the dpo split (13,000 items, never trained on) and a new split `dpo_abstain` (seed 6001, training and extra systems, rebalanced toward unpredictable items), because the dpo split is only about 4% unpredictable.
+* Confidence targets come from the run 4 val table and the approximation table. Per item targets from the sampling pass are not in yet.

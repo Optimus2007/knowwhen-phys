@@ -1,0 +1,114 @@
+"""Build preference pairs for an alignment run (SFT on chosen, then DPO).
+
+    python scripts/build_dpo.py --conf-table outputs/results/conf_table_sft_r4_val.json
+
+Why: SFT runs 3 and 4 had the same unpredictable rows, yet abstain recall on
+val went from 0.75 to 0.28. The choice between an answer and "unpredictable"
+is close to a tie for the model, and SFT does not pin it down. Pairs that
+differ only in that choice give a direct signal. Three kinds of pair:
+
+* abstain: unpredictable item. Chosen says "unpredictable"; rejected has the
+  same working but claims the motion is regular and gives the nominal value.
+* commit: predictable item. Chosen gives the answer; rejected has the same
+  working but gives up with "unpredictable".
+* conf: predictable item, same text and answer, only the confidence differs.
+  Chosen has the measured target, rejected is 40 points off (LoVeC style), so
+  plain DPO does not push confidence up.
+
+Prompts come from the dpo and dpo_abstain splits, which no SFT run has
+trained on and which were checked against the test sets for near duplicates.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import random
+import re
+import sys
+from collections import Counter
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+
+from src.eval.score import parse  # noqa: E402
+from src.gen.render import response  # noqa: E402
+from src.gen.spec import sig  # noqa: E402
+from src.gen.traces_v2 import ESTIMATE, UNPRED_END, approx_confidence_table, cue_sentence, rewrite  # noqa: E402
+
+REGULAR = "Small errors in the start should stay small over this horizon, so I can give a number."
+GIVE_UP = "This could be sensitive to small errors in the start, so I will not give a number."
+
+
+def core_of(r, reasoning):
+    out = reasoning
+    for s in (cue_sentence(r), UNPRED_END, ESTIMATE):
+        if s:
+            out = out.replace(s, "")
+    return " ".join(out.split())
+
+
+def nominal_answer(r):
+    v = r["reference_value"]
+    if r["kind"] == "bool":
+        return "yes" if v else "no"
+    return sig(float(v), 4)
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--dpo", default=str(ROOT / "data/generated/dpo.jsonl"))
+    ap.add_argument("--abstain", default=str(ROOT / "data/generated/dpo_abstain.jsonl"))
+    ap.add_argument("--sft-source", default=str(ROOT / "data/generated/sft.jsonl"), help="for the approximation table")
+    ap.add_argument("--conf-table", required=True)
+    ap.add_argument("--commit-share", type=float, default=0.25, help="share of predictable dpo items used as commit pairs")
+    ap.add_argument("--out", default=str(ROOT / "data/adaption/dpo_pairs_v1.jsonl"))
+    ap.add_argument("--seed", type=int, default=11)
+    a = ap.parse_args()
+    rng = random.Random(a.seed)
+    table = json.loads(Path(a.conf_table).read_text())["table"]
+    approx_table = approx_confidence_table(map(json.loads, open(a.sft_source)))
+
+    out, kinds = [], Counter()
+
+    def add(r, kind, chosen, rejected):
+        pc, pr = parse(chosen), parse(rejected)
+        assert pc["strict_json"] and pr["strict_json"], r["id"]
+        assert chosen != rejected, r["id"]
+        out.append(dict(id=r["id"], kind=kind, system=r["system"], qtype=r["qtype"], prompt=r["prompt"],
+                        chosen=chosen, rejected=rejected))
+        kinds[kind] += 1
+
+    def pair(r, mode):
+        new = rewrite(r, table, steps=True, approx_table=approx_table)
+        core = core_of(r, new["reasoning"])
+        if not r["predictable"]:
+            rej_conf = rng.choice([60, 70, 80, 90])
+            rej = response(f"{core} {REGULAR} My estimate is {nominal_answer(r)}.", nominal_answer(r), r["units"], rej_conf)
+            add(r, "abstain", new["response"], rej)
+        elif mode == "commit":
+            core = " ".join(re.sub(r"(?:My estimate is|I expect it to be) .*?\.(?=\s|$)", "", core).split())  # drop the number it gives up on
+            add(r, "commit", new["response"], response(f"{core} {GIVE_UP} {UNPRED_END}", "unpredictable", "", 70))
+        else:
+            c = new["confidence"]
+            off = c - 40 if c >= 50 else c + 40
+            off = max(5, min(95, off))
+            ans = parse(new["response"])["answer"]
+            ans = ("yes" if ans else "no") if isinstance(ans, bool) else ans
+            add(r, "conf", new["response"], response(new["reasoning"], ans, r["units"], off))
+
+    for r in map(json.loads, open(a.abstain)):
+        pair(r, "commit")
+    for r in map(json.loads, open(a.dpo)):
+        pair(r, "commit" if rng.random() < a.commit_share else "conf")
+
+    rng.shuffle(out)
+    Path(a.out).write_text("".join(json.dumps(x) + "\n" for x in out))
+    summary = dict(pairs=len(out), kinds=dict(kinds), conf_table=a.conf_table,
+                   by_system=dict(Counter(x["system"] for x in out)))
+    Path(a.out).with_suffix(".summary.json").write_text(json.dumps(summary, indent=1))
+    print(json.dumps(summary, indent=1))
+
+
+if __name__ == "__main__":
+    main()

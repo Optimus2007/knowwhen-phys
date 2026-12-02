@@ -42,9 +42,11 @@ SPLITS = {
     "dpo":              dict(seed=4001, systems=TRAIN_SYSTEMS, ood=False, n=13000, out=DATA),
     # extra chaotic training systems (src/gen/q_extra.py), about 40% unpredictable after rebalancing
     "sft_extra":        dict(seed=5001, systems=EXTRA_SYSTEMS, ood=False, n=3000, out=DATA, unp=0.4),
+    # prompts for abstention preference pairs: training and extra systems, as many unpredictable items as the pool gives
+    "dpo_abstain":      dict(seed=6001, systems=TRAIN_SYSTEMS + EXTRA_SYSTEMS, ood=False, n=6000, out=DATA, unp=0.5),
 }
 TEST_SPLITS = ["test_id", "test_ood_params", "test_ood_systems"]
-TRAIN_SPLITS = ["val", "sft", "dpo", "sft_extra"]
+TRAIN_SPLITS = ["val", "sft", "dpo", "sft_extra", "dpo_abstain"]
 
 
 def _clean(x):
