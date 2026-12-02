@@ -146,3 +146,11 @@ Every Adaption job is logged here: config, dataset ID, job ID, platform win rate
 * Run: align_r1, id 2ac544db-0234-4b07-ba2b-27268c0f7cdf, Qwen/Qwen3.5-4B, training_method read back as "alignment" (SFT on chosen, then DPO), 1 iteration, learning rate 1e-4, batch size max. Balance before launch: 600.
 * First launch attempt failed with 400 because a raw upload renames its columns, so `column_mapping` with the original names does not match. Launching without it worked, as for the SFT runs.
 * Confidence targets in this set come from the run 4 val table; the per item targets from the sampling pass were not ready.
+* align_r1 result: succeeded, platform win rate 0.117. Adapter 128 LoRA modules, none all zero. The trainer log shows 2,330 DPO steps with preference loss falling from 0.693 to about 0.00003 and reward accuracy 1.0, but the log probability of the chosen answers fell from about −44 to −73 and the approximate KL to the reference grew to 444 (chosen) and 4,828 (rejected). Learning rate 1e-4 is high for DPO. This pattern can mean the model drifted; the evals decide. Evals: `kwp-ft-align-r1` (test) and `kwp-ft-align-r1-val`.
+
+## 2026-12-02: sampling pass with run 4 (Kaggle, free)
+
+* 1,540 pool items x 6 samples (temperature 0.8, top_p 0.95), all 9,240 outputs scored. Predictable accuracy 0.367, abstain rate on unpredictable items 0.339, false abstain rate 0.017.
+* Per item targets carry real information. Predicting the share correct in samples 4 to 6 from samples 1 to 3: Brier 0.0535 using the question type rate, 0.0614 using the item's own three samples, 0.0425 blending the two (weight 4 on the type rate), a 21% drop. The within type correlation between the two halves is 0.45.
+* On the 138 unpredictable items, run 4 never abstained on 51, always on 12, and sometimes on 75. So for most chaotic items the choice really is close to a coin flip, which fits the drop in abstain recall from run 3 to run 4.
+* Targets written to `outputs/results/item_conf_r4.json` (587 items had mixed samples).
