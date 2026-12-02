@@ -80,6 +80,19 @@ CONFIGS = {
         hyperparams=dict(learning_rate=1e-4),
         idempotency_key="knowwhen-phys-sft-r5",
     ),
+    # DPO warm started from the sft_r5 adapter (private HF repo). Alignment run 1 lost the format at
+    # learning rate 1e-4, so: learning rate 5e-6 and rpo_alpha 1.0 (an SFT loss on the chosen answers).
+    # Pairs v2 carry per item confidence targets from the sampling pass.
+    "align_r2": dict(
+        dataset_id="13cb7be9-cfcd-4018-97f8-71302de6212f",
+        model="Qwen/Qwen3.5-4B",
+        warm_start=dict(hf_repo="kungfupanda12/knowwhen-phys-sft-r5"),
+        training_method="alignment",
+        data_format="chat",
+        max_iterations=1,
+        hyperparams=dict(learning_rate=5e-6, dpo_beta=0.1, rpo_alpha=1.0),
+        idempotency_key="knowwhen-phys-align-r2",
+    ),
 }
 
 
