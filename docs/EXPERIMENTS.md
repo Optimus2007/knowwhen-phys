@@ -102,3 +102,4 @@ Every Adaption job is logged here: config, dataset ID, job ID, platform win rate
 * Same as version 3 except the eccentricity step for orbits: h^2, then p = h^2/GM, then p/a, then e. Every stepped row still matches the simulator answer to 0.1%. Periapsis for the crash question is now p/(1 + e).
 * Confidence targets from sft_r3 on val (`outputs/results/conf_table_sft_r3_val.json`), which was trained with the steps, so the measured accuracy now fits the stepped traces. Only apoapsis and crashes, whose steps changed, get the assumed 75.
 * File `data/adaption/sft_train_v4.jsonl`: same 20,000 prompts and answers, 2,398 unpredictable, leakage check passed.
+* Raw upload: dataset `d98a8cda-b521-4dfb-affb-f3a97d814569`, 20,000 rows. Config `sft_r4` added, launch waiting for the owner.

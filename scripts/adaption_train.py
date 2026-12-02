@@ -49,6 +49,16 @@ CONFIGS = {
         hyperparams=dict(learning_rate=1e-4),
         idempotency_key="knowwhen-phys-sft-r3",
     ),
+    # same settings, version 4 traces (smaller eccentricity step, confidence from sft_r3 on val)
+    "sft_r4": dict(
+        dataset_id="d98a8cda-b521-4dfb-affb-f3a97d814569",
+        model="Qwen/Qwen3.5-4B",
+        training_method="instruction",
+        data_format="chat",
+        max_iterations=1,
+        hyperparams=dict(learning_rate=1e-4),
+        idempotency_key="knowwhen-phys-sft-r4",
+    ),
 }
 
 
