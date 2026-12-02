@@ -6,13 +6,19 @@ Every number below is computed from saved model outputs. Lower is better for fal
 
 | run | n | accuracy | acc. predictable | abstain recall | false abstain | ECE | Brier | AURC | valid JSON |
 |---|---|---|---|---|---|---|---|---|---|
+| Qwen3.5-0.8B zero shot | 900 | 0.13 | 0.14 | 0.00 | 0.01 | 0.80 | 0.78 | 0.86 | 0.62 |
+| Qwen3.5-0.8B few shot | 900 | 0.17 | 0.18 | 0.16 | 0.05 | 0.55 | 0.47 | 0.84 | 0.79 |
 | Qwen3.5-4B zero shot | 900 | 0.31 | 0.28 | 0.81 | 0.34 | 0.64 | 0.62 | 0.65 | 0.95 |
+| Qwen3.5-4B few shot | 900 | 0.29 | 0.26 | 0.70 | 0.32 | 0.63 | 0.60 | 0.68 | 0.98 |
+| Qwen3.5-4B prompt only | 900 | 0.25 | 0.22 | 0.70 | 0.40 | 0.70 | 0.68 | 0.72 | 0.93 |
+| Qwen3.5-9B zero shot | 900 | 0.38 | 0.37 | 0.51 | 0.12 | 0.57 | 0.56 | 0.56 | 0.90 |
 | 4B + SFT run 1, zero shot | 900 | 0.26 | 0.24 | 0.47 | 0.08 | 0.50 | 0.44 | 0.71 | 1.00 |
 | 4B + SFT run 2, zero shot | 900 | 0.24 | 0.22 | 0.58 | 0.10 | 0.18 | 0.20 | 0.64 | 1.00 |
 | 4B + SFT run 3, zero shot | 900 | 0.27 | 0.24 | 0.61 | 0.10 | 0.15 | 0.17 | 0.56 | 1.00 |
 | 4B + SFT run 4, zero shot | 900 | 0.27 | 0.27 | 0.28 | 0.04 | 0.12 | 0.16 | 0.56 | 1.00 |
 | 4B + alignment run 1, zero shot | 900 | 0.23 | 0.24 | 0.19 | 0.07 | 0.52 | 0.45 | 0.68 | 0.06 |
 | 4B + SFT run 5, zero shot | 900 | 0.30 | 0.29 | 0.46 | 0.08 | 0.21 | 0.22 | 0.53 | 1.00 |
+| 4B + SFT run 5 + DPO (alignment run 3), zero shot | 900 | 0.23 | 0.22 | 0.32 | 0.08 | 0.22 | 0.22 | 0.66 | 0.89 |
 
 ## Validation, all items
 
@@ -24,3 +30,4 @@ Every number below is computed from saved model outputs. Lower is better for fal
 | 4B + SFT run 4, zero shot | 1000 | 0.36 | 0.37 | 0.28 | 0.03 | 0.04 | 0.13 | 0.41 | 1.00 |
 | 4B + alignment run 1, zero shot | 1000 | 0.25 | 0.25 | 0.30 | 0.06 | 0.48 | 0.41 | 0.64 | 0.07 |
 | 4B + SFT run 5, zero shot | 1000 | 0.38 | 0.38 | 0.44 | 0.05 | 0.12 | 0.17 | 0.39 | 1.00 |
+| 4B + SFT run 5 + DPO (alignment run 3), zero shot | 1000 | 0.30 | 0.28 | 0.40 | 0.07 | 0.15 | 0.20 | 0.56 | 0.87 |

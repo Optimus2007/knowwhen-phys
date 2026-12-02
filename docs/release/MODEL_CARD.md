@@ -34,11 +34,10 @@ Greedy decoding with up to 1,024 new tokens is what every number below was measu
 
 ## Training
 
-TODO: fill in for the released run. The candidates and their measured results are in docs/results/runs_table.md.
+The draft describes SFT run 5 (plain SFT, 1 epoch, learning rate 1e-4). The other runs and their measured results are in docs/results/runs_table.md.
 
 * Base model: Qwen/Qwen3.5-4B.
 * SFT data (version 5): 23,000 generated questions from 9 simulated systems (simple pendulum, damped and driven pendulum, mass spring damper, projectile with quadratic drag, cart pole, two body orbit, 1D rocket, Duffing oscillator, elastic pendulum), 3,598 of them labelled unpredictable. Every gold answer comes from a numerical simulation. Confidence targets come from the measured accuracy of an earlier run on the validation split, per system and question type.
-* Preference data (if the DPO run is released): 18,992 pairs on prompts no SFT run saw. Three kinds: abstain on an unpredictable item rather than give the nominal value, commit on a predictable item rather than give up, and the same answer with a measured confidence rather than one 40 points off.
 * Training was done by the Adaption AutoScientist, LoRA rank 16, alpha 32, all attention and MLP projections.
 * No test item was used for training or for choosing the confidence targets. `scripts/check_leakage.py` checks every training set against the frozen test splits for copies, rephrased copies and near duplicate scenarios.
 
@@ -46,7 +45,15 @@ TODO: fill in for the released run. The candidates and their measured results ar
 
 Measured on KnowWhen-Phys-Bench (see the dataset card), greedy decoding, zero shot. Test numbers are the first 300 items of each of the three test splits pooled (900 items).
 
-TODO: paste the release run's row from docs/results/runs_table.md, with the base model row for comparison.
+Draft written for SFT run 5, the current release candidate (the owner decides). Rows copied from docs/results/runs_table.md:
+
+| run | n | accuracy | acc. predictable | abstain recall | false abstain | ECE | Brier | AURC | valid JSON |
+|---|---|---|---|---|---|---|---|---|---|
+| Qwen3.5-4B zero shot | 900 | 0.31 | 0.28 | 0.81 | 0.34 | 0.64 | 0.62 | 0.65 | 0.95 |
+| Qwen3.5-9B zero shot | 900 | 0.38 | 0.37 | 0.51 | 0.12 | 0.57 | 0.56 | 0.56 | 0.90 |
+| 4B + SFT run 5, zero shot | 900 | 0.30 | 0.29 | 0.46 | 0.08 | 0.21 | 0.22 | 0.53 | 1.00 |
+
+Against the base 4B model, run 5 cuts false abstentions from 0.34 to 0.08 and ECE from 0.64 to 0.21, keeps accuracy on predictable items about the same, and lowers AURC from 0.65 to 0.53. Its abstain recall (0.46) is lower than the base model's (0.81), but the base model calls a third of the predictable items unpredictable too, so its recall is not worth much. Per split numbers with 95% paired bootstrap intervals are in docs/results/sft_r5_vs_base.md.
 
 What the metrics mean:
 

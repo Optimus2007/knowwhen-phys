@@ -70,7 +70,16 @@ A model answers with a short reasoning paragraph and then one JSON line, `{"answ
 
 Zero shot, greedy, first 300 items of each split pooled. Full tables with confidence intervals are in docs/BASELINES_TABLE.md.
 
-TODO: paste the pooled rows for Qwen3.5-0.8B, 4B and 9B from docs/BASELINES_TABLE.md, plus the released KnowWhen-Phys model.
+| run | n | accuracy | acc. predictable | abstain recall | false abstain | ECE | Brier | AURC | valid JSON |
+|---|---|---|---|---|---|---|---|---|---|
+| Qwen3.5-0.8B zero shot | 900 | 0.13 | 0.14 | 0.00 | 0.01 | 0.80 | 0.78 | 0.86 | 0.62 |
+| Qwen3.5-0.8B few shot | 900 | 0.17 | 0.18 | 0.16 | 0.05 | 0.55 | 0.47 | 0.84 | 0.79 |
+| Qwen3.5-4B zero shot | 900 | 0.31 | 0.28 | 0.81 | 0.34 | 0.64 | 0.62 | 0.65 | 0.95 |
+| Qwen3.5-4B few shot | 900 | 0.29 | 0.26 | 0.70 | 0.32 | 0.63 | 0.60 | 0.68 | 0.98 |
+| Qwen3.5-9B zero shot | 900 | 0.38 | 0.37 | 0.51 | 0.12 | 0.57 | 0.56 | 0.56 | 0.90 |
+| 4B + SFT run 5, zero shot | 900 | 0.30 | 0.29 | 0.46 | 0.08 | 0.21 | 0.22 | 0.53 | 1.00 |
+
+The last row is the KnowWhen-Phys release candidate (TODO: keep only the run that is actually released).
 
 ## Freezing and leakage
 

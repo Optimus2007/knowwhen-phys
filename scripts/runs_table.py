@@ -3,8 +3,8 @@
     python scripts/runs_table.py
 
 Test: the first 300 items of each test split pooled (900 items, the set every
-baseline was run on). Val: all 1,000 val items. Runs whose predictions are not
-on disk are skipped. Writes docs/results/runs_table.md.
+baseline was run on), for the base models and every fine tuned run. Val: all
+1,000 val items. Runs whose predictions are not on disk are skipped. Writes docs/results/runs_table.md.
 """
 from __future__ import annotations
 
@@ -15,8 +15,8 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "scripts"))
 
-from compare_runs import BASE, CANDIDATES  # noqa: E402
-from make_baselines import N_COMMON, SPLITS, load_rows  # noqa: E402
+from compare_runs import CANDIDATES  # noqa: E402
+from make_baselines import N_COMMON, RUNS, SPLITS, load_rows  # noqa: E402
 from src.eval.metrics import arrays, compute  # noqa: E402
 
 COLS = [("acc", "accuracy"), ("acc_pred", "acc. predictable"), ("abst_recall", "abstain recall"),
@@ -35,7 +35,7 @@ def row(label, rows):
 
 
 def main():
-    runs = [("base", *BASE)] + [(k, *v) for k, v in CANDIDATES.items()]
+    runs = [(label, label, d) for label, _, _, d in RUNS] + [(k, *v) for k, v in CANDIDATES.items()]
     head = ["| run | n | " + " | ".join(n for _, n in COLS) + " |", "|---|---" + "|---" * len(COLS) + "|"]
     test, val = list(head), list(head)
     for name, label, d in runs:
