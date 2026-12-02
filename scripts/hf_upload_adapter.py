@@ -5,6 +5,7 @@
 Always creates the repo with private=True and refuses to upload into a repo
 that is public. Only the adapter files are sent. Reads HF_TOKEN from .env.
 """
+import json
 import os
 import sys
 from pathlib import Path
@@ -24,7 +25,12 @@ def main():
     api.create_repo(repo, private=True, exist_ok=True)
     if not api.repo_info(repo).private:
         sys.exit(f"{repo} is public, not uploading")
-    for f in FILES:
+    # Adaption adapters name their base as togethercomputer/Qwen3.5-4B, which a warm start cannot read
+    cfg = json.loads((src / "adapter_config.json").read_text())
+    cfg["base_model_name_or_path"] = "Qwen/Qwen3.5-4B"
+    api.upload_file(path_or_fileobj=json.dumps(cfg, indent=2).encode(), path_in_repo="adapter_config.json", repo_id=repo,
+                    commit_message="upload adapter_config.json")
+    for f in FILES[1:]:
         api.upload_file(path_or_fileobj=str(src / f), path_in_repo=f, repo_id=repo,
                         commit_message=f"upload {f}")
     info = api.repo_info(repo)
