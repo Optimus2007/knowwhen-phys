@@ -44,11 +44,20 @@ def orbit_context(p, need_e=True):
     if need_e:
         cg = _cos_deg(p["gam"])
         h = r0 * p["v0"] * cg
-        term = 2 * eps * h * h / MU**2
-        e = math.sqrt(max(0.0, 1 + term))
+        h2 = h * h
+        pp = h2 / MU  # semi latus rectum
         s += (f" The angular momentum is h = r v cos(gamma) = {fmt(r0, 5)} x {fmt(p['v0'], 4)} x {f4(cg)} = {fmt(h, 5)} km^2/s, "
-              f"and e = sqrt(1 + 2 E h^2/GM^2) = sqrt(1 {'+' if term >= 0 else '-'} {f4(abs(term))}) = {f4(e)}.")
-        vals.update(h=h, e=e)
+              f"so h^2 = {f4(h2)} km^4/s^2 and p = h^2/GM = {f4(h2)}/398600 = {fmt(pp, 5)} km.")
+        if eps < 0:
+            q = pp / vals["a"]
+            e = math.sqrt(max(0.0, 1 - q))
+            s += (f" For a bound orbit e^2 = 1 minus p/a, with p/a = {fmt(pp, 5)}/{fmt(vals['a'], 5)} = {f4(q)}, "
+                  f"so e = sqrt({f4(1 - q)}) = {f4(e)}.")
+        else:
+            term = 2 * eps * pp / MU
+            e = math.sqrt(1 + term)
+            s += f" Then 2 E p/GM = 2 x {f4(eps)} x {fmt(pp, 5)}/398600 = {f4(term)}, so e = sqrt(1 + {f4(term)}) = {f4(e)}."
+        vals.update(h=h, e=e, p=pp)
     return s, vals
 
 
@@ -72,9 +81,9 @@ def orbit_apoapsis(p):
 
 def orbit_crashes(p):
     s, v = orbit_context(p)
-    rp = v["h"] ** 2 / (MU * (1 + v["e"]))
+    rp = v["p"] / (1 + v["e"])
     hit = rp < RE and (v["eps"] < 0 or p["gam"] < 0)
-    s += (f" The periapsis radius is h^2/(GM (1 + e)) = {f4(v['h'] ** 2)}/(398600 x {f4(1 + v['e'])}) = {fmt(rp, 5)} km, "
+    s += (f" The periapsis radius is p/(1 + e) = {fmt(v['p'], 5)}/{f4(1 + v['e'])} = {fmt(rp, 5)} km, "
           f"against Earth's radius of 6378.1 km. " + ("The path dips below the surface, so it hits Earth." if hit
                                                     else "It stays above the surface, so it does not hit Earth."))
     return s, hit

@@ -32,12 +32,14 @@ def main():
     ap.add_argument("--steps", action="store_true", help="version 3: written out arithmetic for closed form questions")
     ap.add_argument("--stepped-prior", type=float, default=75.0,
                     help="confidence for newly stepped question types, whose measured accuracy is from the unstepped model")
+    ap.add_argument("--new-steps", nargs="*", default=None,
+                    help="system|qtype keys whose steps are new in this version (default: every stepped type)")
     a = ap.parse_args()
     table = json.loads(Path(a.conf_table).read_text())["table"] if a.conf_table else None
     if a.steps and table is not None:
         table = dict(table)
-        for sysname, qtype in BUILDERS:
-            table[f"{sysname}|{qtype}|P"] = a.stepped_prior
+        for key in (a.new_steps if a.new_steps is not None else [f"{s}|{q}" for s, q in BUILDERS]):
+            table[f"{key}|P"] = a.stepped_prior
     src = {r["id"]: r for r in map(json.loads, open(a.source))}
     out, conf, claims, stepped = [], Counter(), 0, 0
     for v1 in map(json.loads, open(a.v1)):

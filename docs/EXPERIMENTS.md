@@ -96,3 +96,9 @@ Every Adaption job is logged here: config, dataset ID, job ID, platform win rate
 * Test result (first 300 per split, `docs/results/sft_r3_vs_base.md`). Pooled, base then run 3: ECE 0.64 to 0.15, Brier 0.62 to 0.17, AURC 0.65 to 0.56, false abstain 0.34 to 0.10, abstain F1 0.24 to 0.39, accuracy 0.31 to 0.27. Against run 2 on the same items: accuracy on predictable items +0.05 on test_id and test_ood_params (CIs from 0.00 to +0.09 and +0.10), AURC better by 0.10 and 0.11 there, test_ood_systems unchanged within noise.
 * Val result (1000 items), run 2 then run 3: accuracy 0.30 to 0.37, accuracy on predictable items 0.25 to 0.32, abstain recall 0.69 to 0.75, ECE 0.12 to 0.06, Brier 0.18 to 0.16, AURC 0.54 to 0.43.
 * Stepped question types on val, run 2 then run 3: orbit period 0/16 to 16/16, escapes 11/19 to 19/19, crashes 13/19 to 15/19, pendulum max height 0/23 to 17/23, energy 0/23 to 11/23, over the top 16/22 to 22/22, spring period 13/22 to 20/22. Orbit apoapsis stayed broken (2/19 to 0/19): the model copies every step until e = sqrt(1 + 2 E h^2/GM^2), a single step with numbers near 1e9 and 1e11, and gets that term wrong. Next version splits it into two smaller steps: p = h^2/GM, then e from p/a (e^2 is one minus p/a).
+
+## 2026-12-02: version 4 traces
+
+* Same as version 3 except the eccentricity step for orbits: h^2, then p = h^2/GM, then p/a, then e. Every stepped row still matches the simulator answer to 0.1%. Periapsis for the crash question is now p/(1 + e).
+* Confidence targets from sft_r3 on val (`outputs/results/conf_table_sft_r3_val.json`), which was trained with the steps, so the measured accuracy now fits the stepped traces. Only apoapsis and crashes, whose steps changed, get the assumed 75.
+* File `data/adaption/sft_train_v4.jsonl`: same 20,000 prompts and answers, 2,398 unpredictable, leakage check passed.
