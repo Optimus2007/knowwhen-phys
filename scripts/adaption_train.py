@@ -82,9 +82,9 @@ CONFIGS = {
     ),
     # DPO warm started from the sft_r5 adapter (private HF repo). Alignment run 1 lost the format at
     # learning rate 1e-4, so: learning rate 5e-6 and rpo_alpha 1.0 (an SFT loss on the chosen answers).
-    # Pairs v2 carry per item confidence targets from the sampling pass.
+    # Pairs v3: confidence from sft_r5 on val, approximation confidences rescaled to measured accuracy.
     "align_r2": dict(
-        dataset_id="13cb7be9-cfcd-4018-97f8-71302de6212f",
+        dataset_id="8f12bded-5190-43cc-a2f6-a9a7049001c2",  # pairs v3
         model="Qwen/Qwen3.5-4B",
         warm_start=dict(hf_repo="kungfupanda12/knowwhen-phys-sft-r5"),
         training_method="alignment",

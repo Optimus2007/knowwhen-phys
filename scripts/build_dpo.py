@@ -34,6 +34,7 @@ sys.path.insert(0, str(ROOT))
 from src.eval.score import parse  # noqa: E402
 from src.gen.render import response  # noqa: E402
 from src.gen.spec import sig  # noqa: E402
+from src.gen.approx import approx  # noqa: E402
 from src.gen.traces_v2 import ESTIMATE, UNPRED_END, approx_confidence_table, cue_sentence, rewrite  # noqa: E402
 
 REGULAR = "Small errors in the start should stay small over this horizon, so I can give a number."
@@ -67,14 +68,28 @@ def main():
     ap.add_argument("--exclude", default=str(ROOT / "data/adaption/sft_train_v5.jsonl"), help="drop prompts already in this SFT set")
     ap.add_argument("--out", default=str(ROOT / "data/adaption/dpo_pairs_v1.jsonl"))
     ap.add_argument("--item-conf", default=None, help="outputs/results/item_conf_<name>.json from scripts/item_conf.py")
+    ap.add_argument("--approx-measured", default=None,
+                    help="conf table whose measured accuracy rescales the approximation confidences, e.g. sft_r5 on val")
     ap.add_argument("--seed", type=int, default=11)
     a = ap.parse_args()
     rng = random.Random(a.seed)
     table = json.loads(Path(a.conf_table).read_text())["table"]
+    out, kinds = [], Counter()
     approx_table = approx_confidence_table(map(json.loads, open(a.sft_source)))
+    if a.approx_measured:
+        # SFT run 5 showed the model carries out the approximations far less often than the 0.85 execution factor
+        # assumed, so scale each type's bins to the measured accuracy of that type (keeping the order of the bins)
+        meas = json.loads(Path(a.approx_measured).read_text())["table"]
+        types = {k.rsplit("|", 1)[0] for k in approx_table}
+        for ty in types:
+            keys = [k for k in approx_table if k.startswith(ty + "|b")]
+            mean = sum(approx_table[k] for k in keys) / len(keys)
+            if ty in meas and mean > 0:
+                for k in keys:
+                    approx_table[k] = max(5.0, min(95.0, approx_table[k] * meas[ty] / mean))
+        kinds["approx_rescaled_types"] = len(types)
     item_conf = json.loads(Path(a.item_conf).read_text())["targets"] if a.item_conf else {}
 
-    out, kinds = [], Counter()
 
     def add(r, kind, chosen, rejected):
         pc, pr = parse(chosen), parse(rejected)
@@ -86,7 +101,9 @@ def main():
 
     def pair(r, mode):
         new = rewrite(r, table, steps=True, approx_table=approx_table)
-        if r["predictable"] and r["id"] in item_conf:  # measured on this very item by the sampling pass
+        # measured on this very item by the sampling pass; skipped where the trace is now an approximation,
+        # because the sampled model answered those with the old exact style trace
+        if r["predictable"] and r["id"] in item_conf and approx(r) is None:
             c = int(5 * round(max(5.0, min(95.0, item_conf[r["id"]])) / 5))
             ans = parse(new["response"])["answer"]
             ans = ("yes" if ans else "no") if isinstance(ans, bool) else ans
