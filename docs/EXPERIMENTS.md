@@ -103,3 +103,14 @@ Every Adaption job is logged here: config, dataset ID, job ID, platform win rate
 * Confidence targets from sft_r3 on val (`outputs/results/conf_table_sft_r3_val.json`), which was trained with the steps, so the measured accuracy now fits the stepped traces. Only apoapsis and crashes, whose steps changed, get the assumed 75.
 * File `data/adaption/sft_train_v4.jsonl`: same 20,000 prompts and answers, 2,398 unpredictable, leakage check passed.
 * Raw upload: dataset `d98a8cda-b521-4dfb-affb-f3a97d814569`, 20,000 rows. Config `sft_r4` added. Owner approved the launch: run id `d7a5d380-a14e-4d16-91aa-850cf4af4144`, launched 2026-12-02 03:17 UTC.
+
+## 2026-12-02: version 5 draft, hand approximations for questions without a closed form (free, not uploaded)
+
+* Background: `reports/` (local) holds a literature review. Its main points for this step: train the answer the trace can actually produce, not an exact value it cannot reach, and give confidence per item, not per question type.
+* `src/gen/approx.py` adds approximations the model can carry out by hand:
+  * Projectile with quadratic drag: vertical and horizontal motion each as one dimensional quadratic drag (closed forms with atan, acosh, ln, cosh), coupling ignored. Used for max height, flight time, range, height at t, clears wall and compare angles.
+  * Simple pendulum angle at t: amplitude from energy, period from the series 1 + A^2/16 + 11 A^4/3072, then a sinusoid.
+* Measured on the 20,000 SFT rows, share inside the scoring tolerance: projectile flight time 0.88, max height 0.88, height at t 0.84, range 0.73, clears wall 0.91, compare angles 0.98; pendulum angle 0.64 overall. All of them depend on one quantity the model can compute: v0/vt for projectiles (flight time 1.00 below v0/vt = 0.75, 0.30 above 1.5), amplitude for the pendulum (33/33 below 30 deg, 106/106 from 30 to 60 deg, 11/80 above 120 deg).
+* In version 5 these 2,659 rows answer with the approximation's own value. Their confidence is the measured share inside the tolerance for that question type and bin (5 pseudo counts toward the type rate), times 0.85. 0.85 is about the share of stepped closed form questions sft_r3 carried out correctly on val, which I use as the chance the model executes the steps right. That factor is an assumption to be replaced by measurement.
+* Effect on labels: 41 of 756 yes/no approximation rows now disagree with the simulator, and 391 of 1,903 numeric approximation rows are outside the tolerance. Those rows teach a method that is sometimes wrong, with the confidence saying how often.
+* Not yet done: rocket ascent (a no drag approximation is inside the tolerance only 12 to 18% of the time, so rockets keep the old low confidence estimate), cartpole, driven pendulum.

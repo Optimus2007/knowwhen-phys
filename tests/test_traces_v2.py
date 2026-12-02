@@ -60,3 +60,23 @@ def test_stepped_cores_match_gold():
             assert core in new["reasoning"] and parse(new["response"])["answer"] == parse(r["response"])["answer"]
             n += 1
     assert n > 0
+
+
+def test_approx_rows_answer_their_own_value():
+    from src.gen.approx import approx, within_tol
+    from src.gen.traces_v2 import approx_confidence_table
+    rs = [r for r in rows() if r["system"] in ("projectile", "pendulum")]
+    table = approx_confidence_table(rs)
+    hits = n = 0
+    for r in rs:
+        ap = approx(r)
+        if ap is None:
+            continue
+        new = rewrite(r, approx_table=table)
+        p = parse(new["response"])
+        if r["kind"] == "num":
+            assert abs(p["answer"] - ap[1]) <= 1e-3 * max(abs(ap[1]), 1e-6), r["id"]
+        assert 5 <= new["confidence"] <= 95
+        hits += within_tol(r, ap[1])
+        n += 1
+    assert n > 0 and hits / n > 0.6  # the approximations are inside the tolerance most of the time

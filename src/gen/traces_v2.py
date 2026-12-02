@@ -24,7 +24,8 @@ import re
 import numpy as np
 
 from src.gen.render import response
-from src.gen.spec import fmt
+from src.gen.approx import approx, within_tol
+from src.gen.spec import fmt, sig
 from src.gen.steps import orbit_context, stepped_core
 
 ESTIMATE = "I cannot do this exactly by hand, so this number is a rough estimate."
@@ -159,12 +160,30 @@ def confidence(r, table=None):
     return int(5 * round(float(np.clip(c, 5, 95)) / 5))
 
 
-def rewrite(r, table=None, steps=False):
-    """Return dict(reasoning, response, confidence) for one version 1 row.
+APPROX_NOTE = {
+    "projectile": "This approximation is good when v0/vt is small and gets worse as drag couples the two directions.",
+    "pendulum": "This approximation is good at small and moderate amplitude and gets worse close to the top.",
+}
+
+
+def rewrite(r, table=None, steps=False, approx_table=None):
+    """Return dict(reasoning, response, confidence, answer_changed) for one version 1 row.
 
     steps=True (version 3) replaces the core of closed form questions with
     written out arithmetic from src/gen/steps.py when it matches the gold answer.
+    approx_table (version 5) switches questions without a closed form to the hand
+    approximations in src/gen/approx.py: the answer becomes the approximation's
+    own value and the confidence comes from approx_table["system|qtype|P|b<bin>"].
     """
+    ap = approx(r) if approx_table is not None else None
+    if ap is not None:
+        text, val, b = ap
+        parts = [text, APPROX_NOTE.get(r["system"], ""), cue_sentence(r)]
+        reasoning = " ".join(x for x in parts if x)
+        conf = int(5 * round(float(np.clip(approx_table[f"{table_key(r)}|b{b}"], 5, 95)) / 5))
+        ans = ("yes" if val else "no") if r["kind"] == "bool" else sig(val, 4)
+        return dict(reasoning=reasoning, confidence=conf, response=response(reasoning, ans, r["units"], conf),
+                    answer_changed=ans != r["gold"]["answer"])
     core = (steps and stepped_core(r)) or r["reasoning_core"]
     for pat, rep in HONEST:
         core = re.sub(pat, rep, core)
@@ -180,4 +199,32 @@ def rewrite(r, table=None, steps=False):
     reasoning = " ".join(x for x in parts if x)
     conf = confidence(r, table)
     ans = r["gold"]["answer"]
-    return dict(reasoning=reasoning, confidence=conf, response=response(reasoning, ans, r["units"], conf))
+    return dict(reasoning=reasoning, confidence=conf, response=response(reasoning, ans, r["units"], conf),
+                answer_changed=False)
+
+
+def approx_confidence_table(rows, execution=0.85, k=5):
+    """Measured share of rows where the approximation is inside the tolerance, per question type and bin.
+
+    Each bin is pulled toward its question type's overall rate with k pseudo
+    counts, then multiplied by `execution`, the share of stepped questions the
+    model carries out correctly (sft_r3 on val averaged about 0.85 over the
+    stepped closed form types).
+    """
+    from collections import defaultdict
+    per_bin, per_type = defaultdict(lambda: [0, 0]), defaultdict(lambda: [0, 0])
+    for r in rows:
+        ap = approx(r)
+        if ap is None:
+            continue
+        ok = within_tol(r, ap[1])
+        key = table_key(r)
+        per_bin[f"{key}|b{ap[2]}"][0] += ok
+        per_bin[f"{key}|b{ap[2]}"][1] += 1
+        per_type[key][0] += ok
+        per_type[key][1] += 1
+    out = {}
+    for kb, (hit, n) in per_bin.items():
+        th, tn = per_type[kb.rsplit("|", 1)[0]]
+        out[kb] = round(100 * execution * (hit + k * th / tn) / (n + k), 1)
+    return out
