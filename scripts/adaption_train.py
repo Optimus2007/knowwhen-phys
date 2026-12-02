@@ -93,6 +93,18 @@ CONFIGS = {
         hyperparams=dict(learning_rate=5e-6, dpo_beta=0.1, rpo_alpha=1.0),
         idempotency_key="knowwhen-phys-align-r2",
     ),
+    # align_r2 failed as unstable after 85 minutes with no iteration finished. Change one thing: drop rpo_alpha
+    # (the only setting not used by alignment run 1, which trained to the end), keep the low learning rate.
+    "align_r3": dict(
+        dataset_id="8f12bded-5190-43cc-a2f6-a9a7049001c2",  # pairs v3
+        model="Qwen/Qwen3.5-4B",
+        warm_start=dict(hf_repo="kungfupanda12/knowwhen-phys-sft-r5"),
+        training_method="alignment",
+        data_format="chat",
+        max_iterations=1,
+        hyperparams=dict(learning_rate=5e-6, dpo_beta=0.1),
+        idempotency_key="knowwhen-phys-align-r3",
+    ),
 }
 
 
