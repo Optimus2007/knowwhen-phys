@@ -66,11 +66,13 @@ def main():
                          "since run 4 already abstains too little")
     ap.add_argument("--exclude", default=str(ROOT / "data/adaption/sft_train_v5.jsonl"), help="drop prompts already in this SFT set")
     ap.add_argument("--out", default=str(ROOT / "data/adaption/dpo_pairs_v1.jsonl"))
+    ap.add_argument("--item-conf", default=None, help="outputs/results/item_conf_<name>.json from scripts/item_conf.py")
     ap.add_argument("--seed", type=int, default=11)
     a = ap.parse_args()
     rng = random.Random(a.seed)
     table = json.loads(Path(a.conf_table).read_text())["table"]
     approx_table = approx_confidence_table(map(json.loads, open(a.sft_source)))
+    item_conf = json.loads(Path(a.item_conf).read_text())["targets"] if a.item_conf else {}
 
     out, kinds = [], Counter()
 
@@ -84,6 +86,12 @@ def main():
 
     def pair(r, mode):
         new = rewrite(r, table, steps=True, approx_table=approx_table)
+        if r["predictable"] and r["id"] in item_conf:  # measured on this very item by the sampling pass
+            c = int(5 * round(max(5.0, min(95.0, item_conf[r["id"]])) / 5))
+            ans = parse(new["response"])["answer"]
+            ans = ("yes" if ans else "no") if isinstance(ans, bool) else ans
+            new = dict(new, confidence=c, response=response(new["reasoning"], ans, r["units"], c))
+            kinds["item_conf_used"] += 1
         core = core_of(r, new["reasoning"])
         if not r["predictable"]:
             rej_conf = rng.choice([60, 70, 80, 90])
