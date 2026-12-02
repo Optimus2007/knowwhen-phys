@@ -18,7 +18,8 @@ def last_json(text):
 
 
 def test_registry_covers_all_systems():
-    assert set(TRAIN_SYSTEMS) | set(HELDOUT_SYSTEMS) == set(QUESTIONS)
+    from src.gen.q_extra import EXTRA_SYSTEMS  # training only systems for the sft_extra split
+    assert set(TRAIN_SYSTEMS) | set(HELDOUT_SYSTEMS) | set(EXTRA_SYSTEMS) == set(QUESTIONS)
     assert not set(TRAIN_SYSTEMS) & set(HELDOUT_SYSTEMS)
 
 
