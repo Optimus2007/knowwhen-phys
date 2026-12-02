@@ -127,3 +127,4 @@ Every Adaption job is logged here: config, dataset ID, job ID, platform win rate
 * Goal from the literature review: confidence targets per item instead of per question type (a fine tuned model only says confidence values it saw in training, and per type targets give it a handful).
 * `data/generated/sft_pool.jsonl`: 1,540 items, 35 per question type, drawn from the dpo split, which no run has trained on, so accuracy is not inflated by memorization. 138 unpredictable.
 * `src/eval/run_hf.py --samples K` samples K answers per item (temperature 0.8, top_p 0.95). Plan: K = 6 with the newest adapter, then per item target = share of correct samples, pulled toward the question type rate.
+* sft_r4 result: succeeded 2026-12-02, platform win rate 0.103. Adapter 128 LoRA modules, none all zero, private Kaggle dataset `optimus2005/kwp-adapter-sft-r4`. Evals: `kwp-ft-sft-r4` (test), `kwp-ft-sft-r4-val`, then the sampling pass `kwp-sample-r4` (1,540 pool items x 6 samples).
