@@ -155,3 +155,10 @@ Every Adaption job is logged here: config, dataset ID, job ID, platform win rate
 * On the 138 unpredictable items, run 4 never abstained on 51, always on 12, and sometimes on 75. So for most chaotic items the choice really is close to a coin flip, which fits the drop in abstain recall from run 3 to run 4.
 * Targets written to `outputs/results/item_conf_r4.json` (587 items had mixed samples).
 * align_r1 val result (all 1,000 val items), run 4 then alignment run 1: strict JSON 1.00 to 0.07, predictable accuracy 0.37 to 0.25, ECE 0.04 to 0.48, Brier 0.13 to 0.41, AURC 0.41 to 0.64, abstain recall 0.28 to 0.30, false abstain 0.03 to 0.06. Mean output length 190 to 725 tokens, 457 outputs hit the 1,024 token limit. The outputs are back in the base model's style (LaTeX, long derivations) with confidence 85 to 95. The run failed: either the supervised stage did not set the format or the DPO stage at learning rate 1e-4 pulled the model far away from it (the trainer log shows the chosen answers' likelihood falling). Not a candidate for release.
+
+## 2026-12-02: SFT run 5 prepared (not launched)
+
+* Plan after alignment run 1 failed: a DPO warm start from a good SFT adapter, with learning rate 5e-6 and `rpo_alpha` 1.0 (adds an SFT loss on the chosen answers, which is exactly what fell in alignment run 1). The warm start needs the adapter in a private Hugging Face repo and an HF token, which is not set up yet.
+* Meanwhile run 5 is plain SFT on version 5: 23,000 rows (version 4, plus 2,659 hand approximation rows, plus 3,000 Duffing and elastic pendulum rows), 3,598 unpredictable, confidence from the run 4 val table with every stepped type now measured (apoapsis 83, crashes 90, pendulum energy 79). Leakage check passed.
+* Raw upload `knowwhen-phys-sft-v5`, dataset id 4404eba9-fd62-4f5b-bb36-df10df12f00c, succeeded. Config `sft_r5` uses the same settings as run 4.
+* Pairs v2 (`data/adaption/dpo_pairs_v2.jsonl`) built for the warm start DPO: same 18,992 pairs, 1,401 with per item confidence targets from the sampling pass. Not uploaded.

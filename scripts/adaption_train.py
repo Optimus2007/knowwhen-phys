@@ -69,6 +69,17 @@ CONFIGS = {
         hyperparams=dict(learning_rate=1e-4),
         idempotency_key="knowwhen-phys-align-r1",
     ),
+    # same settings as sft_r4, version 5 traces: hand approximations, Duffing and elastic pendulum rows,
+    # confidence from sft_r4 on val
+    "sft_r5": dict(
+        dataset_id="4404eba9-fd62-4f5b-bb36-df10df12f00c",
+        model="Qwen/Qwen3.5-4B",
+        training_method="instruction",
+        data_format="chat",
+        max_iterations=1,
+        hyperparams=dict(learning_rate=1e-4),
+        idempotency_key="knowwhen-phys-sft-r5",
+    ),
 }
 
 
