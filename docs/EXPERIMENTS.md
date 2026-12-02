@@ -121,3 +121,9 @@ Every Adaption job is logged here: config, dataset ID, job ID, platform win rate
 * Generated 3,000 items, 1,200 unpredictable (rebalanced to 40%), 0 near duplicates of test items.
 * The predictability sentence for the chaotic systems now names a general rule (a nonlinear system that is driven or has two or more coupled motions can be chaotic, and more natural periods ahead means less predictable) plus the system's own cue. Labels still come from the simulator ensemble; the trace never quotes simulator numbers.
 * Version 5 draft (`data/adaption/sft_train_v5.jsonl`): version 4 plus the approximations plus these 3,000 rows. 23,000 rows, 3,598 unpredictable, leakage check passed. Not uploaded.
+
+## 2026-12-02: sampling pass prepared (free, Kaggle)
+
+* Goal from the literature review: confidence targets per item instead of per question type (a fine tuned model only says confidence values it saw in training, and per type targets give it a handful).
+* `data/generated/sft_pool.jsonl`: 1,540 items, 35 per question type, drawn from the dpo split, which no run has trained on, so accuracy is not inflated by memorization. 138 unpredictable.
+* `src/eval/run_hf.py --samples K` samples K answers per item (temperature 0.8, top_p 0.95). Plan: K = 6 with the newest adapter, then per item target = share of correct samples, pulled toward the question type rate.

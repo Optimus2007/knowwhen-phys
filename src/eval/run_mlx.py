@@ -27,9 +27,17 @@ FORCE_SUFFIX = '\n\nI have to stop here. My final answer:\n{"answer":'
 SPLITS = ["test_id", "test_ood_params", "test_ood_systems"]
 
 
+LOCAL_SPLITS = {"val": "data/generated/val.jsonl", "sft_pool": "data/generated/sft_pool.jsonl"}
+
+
+def split_path(split):
+    """A bench test split, or a non test split from data/generated (val, or sft_pool for the sampling pass)."""
+    return ROOT / LOCAL_SPLITS[split] if split in LOCAL_SPLITS else ROOT / "bench" / f"{split}.jsonl"
+
+
 def load_split(split, n=None):
     """A bench test split, or "val" (data/generated/val.jsonl, never used for training)."""
-    path = ROOT / "data/generated/val.jsonl" if split == "val" else ROOT / "bench" / f"{split}.jsonl"
+    path = split_path(split)
     rows = [json.loads(l) for l in open(path)]
     return rows[:n] if n else rows
 

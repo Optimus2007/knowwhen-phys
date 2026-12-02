@@ -19,7 +19,8 @@ SHOW = ["acc", "acc_pred", "abst_recall", "false_abst", "bal_acc", "ece", "brier
 
 
 def bench_items(split):
-    path = ROOT / "data/generated/val.jsonl" if split == "val" else ROOT / "bench" / f"{split}.jsonl"
+    from src.eval.run_mlx import split_path
+    path = split_path(split)
     return {d["id"]: d for d in map(json.loads, open(path))}
 
 

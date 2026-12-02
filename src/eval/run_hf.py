@@ -48,7 +48,7 @@ def load_model(name, dtype, device_map="cuda", adapter=None):
 
 
 @torch.inference_mode()
-def generate(model, tok, id_lists, max_new):
+def generate(model, tok, id_lists, max_new, temperature=0.0):
     pad = tok.pad_token_id
     L = max(len(x) for x in id_lists)
     ids = torch.full((len(id_lists), L), pad, dtype=torch.long)
@@ -57,7 +57,8 @@ def generate(model, tok, id_lists, max_new):
         ids[i, L - len(x):] = torch.tensor(x)
         mask[i, L - len(x):] = 1
     out = model.generate(input_ids=ids.to(model.device), attention_mask=mask.to(model.device), max_new_tokens=max_new,
-                         do_sample=False, temperature=None, top_p=None, top_k=None, pad_token_id=pad)
+                         do_sample=temperature > 0, temperature=temperature or None, top_p=0.95 if temperature > 0 else None,
+                         top_k=None, pad_token_id=pad)
     res = []
     eos = set(tok.eos_token_id if isinstance(tok.eos_token_id, list) else [tok.eos_token_id])
     eos |= {tok.convert_tokens_to_ids(t) for t in ("<|im_end|>", "<|endoftext|>") if t in tok.get_vocab()}
@@ -71,17 +72,18 @@ def generate(model, tok, id_lists, max_new):
     return res
 
 
-def generate_safe(model, tok, id_lists, max_new):
+def generate_safe(model, tok, id_lists, max_new, temperature=0.0):
     """generate(), but on CUDA out of memory retry the batch as two halves."""
     try:
-        return generate(model, tok, id_lists, max_new)
+        return generate(model, tok, id_lists, max_new, temperature)
     except torch.OutOfMemoryError:
         torch.cuda.empty_cache()
         if len(id_lists) == 1:
             raise
         h = len(id_lists) // 2
         print(f"OOM at batch {len(id_lists)}, splitting", flush=True)
-        return generate_safe(model, tok, id_lists[:h], max_new) + generate_safe(model, tok, id_lists[h:], max_new)
+        return (generate_safe(model, tok, id_lists[:h], max_new, temperature)
+                + generate_safe(model, tok, id_lists[h:], max_new, temperature))
 
 
 def main():
@@ -99,6 +101,8 @@ def main():
     ap.add_argument("--tag", default=None)
     ap.add_argument("--adapter", default=None, help="path to a LoRA adapter directory")
     ap.add_argument("--device-map", default="cuda", help='"auto" splits one model over all GPUs')
+    ap.add_argument("--samples", type=int, default=1, help="answers per item; above 1 samples instead of greedy")
+    ap.add_argument("--temperature", type=float, default=0.8)
     a = ap.parse_args()
 
     model, tok = load_model(a.model, getattr(torch, a.dtype), a.device_map, a.adapter)
@@ -106,41 +110,43 @@ def main():
     out_dir = Path(a.out) / tag
     out_dir.mkdir(parents=True, exist_ok=True)
     shots = few_shot_examples() if a.mode == "few" else None
-    meta = dict(model=a.model, adapter=a.adapter, mode=a.mode, max_tokens=a.max_tokens, decoding="greedy", thinking=False,
+    temp = a.temperature if a.samples > 1 else 0.0
+    meta = dict(model=a.model, adapter=a.adapter, mode=a.mode, max_tokens=a.max_tokens, thinking=False,
+                decoding=f"sampled, temperature {temp}, top_p 0.95, {a.samples} per item" if temp else "greedy",
                 backend="transformers", dtype=a.dtype, shots=[s["id"] for s in shots] if shots else None)
     (out_dir / "meta.json").write_text(json.dumps(meta, indent=2))
     suf = tok.encode(FORCE_SUFFIX, add_special_tokens=False)
 
     for split in a.splits:
         path = out_dir / f"{split}.shard{a.shard}.jsonl"
-        done = {json.loads(l)["id"] for l in open(path)} if path.exists() else set()
+        done = {(json.loads(l)["id"], json.loads(l).get("sample", 0)) for l in open(path)} if path.exists() else set()
         items = load_split(split, a.n)[a.shard::a.num_shards]
         enc = []
         for it in items:
-            if it["id"] in done:
-                continue
             ids = tok.apply_chat_template(messages(it, a.mode, shots), add_generation_prompt=True,
                                           enable_thinking=False, tokenize=True)
             if isinstance(ids, dict) or hasattr(ids, "input_ids"):
                 ids = ids["input_ids"]
-            enc.append((it, list(ids)))
+            for k in range(a.samples):
+                if (it["id"], k) not in done:
+                    enc.append((dict(it, _sample=k), list(ids)))
         enc.sort(key=lambda x: len(x[1]))
         t0, n_tok = time.time(), 0
         with open(path, "a") as f:
             for b in range(0, len(enc), a.batch):
                 chunk = enc[b:b + a.batch]
                 tb = time.time()
-                outs = generate_safe(model, tok, [ids for _, ids in chunk], a.max_tokens)
+                outs = generate_safe(model, tok, [ids for _, ids in chunk], a.max_tokens, temp)
                 texts = [tok.decode(o, skip_special_tokens=True) for o in outs]
                 cut = [i for i, o in enumerate(outs) if len(o) >= a.max_tokens]
                 if cut:
-                    extra = generate_safe(model, tok, [chunk[i][1] + outs[i] + suf for i in cut], FORCE_TOKENS)
+                    extra = generate_safe(model, tok, [chunk[i][1] + outs[i] + suf for i in cut], FORCE_TOKENS, temp)
                     for i, e in zip(cut, extra):
                         texts[i] += FORCE_SUFFIX + tok.decode(e, skip_special_tokens=True)
                 dt = time.time() - tb
                 for j, ((it, ids), text, o) in enumerate(zip(chunk, texts, outs)):
                     n_tok += len(o)
-                    f.write(json.dumps(dict(id=it["id"], output=text, prompt_tokens=len(ids), output_tokens=len(o),
+                    f.write(json.dumps(dict(id=it["id"], sample=it["_sample"], output=text, prompt_tokens=len(ids), output_tokens=len(o),
                                             truncated=j in cut, forced=j in cut, batch_seconds=round(dt, 2))) + "\n")
                 f.flush()
                 el = time.time() - t0
