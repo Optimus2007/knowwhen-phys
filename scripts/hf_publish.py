@@ -31,7 +31,8 @@ def main():
         ops = [CommitOperationAdd("adapter_config.json", json.dumps(cfg, indent=2).encode()),
                CommitOperationAdd("adapter_model.safetensors", str(ADAPTER / "adapter_model.safetensors")),
                CommitOperationAdd("README.md", str(ROOT / "docs/release/MODEL_CARD.md")),
-               CommitOperationAdd("LICENSE", str(ROOT / "LICENSE"))]
+               CommitOperationAdd("LICENSE", str(ROOT / "LICENSE")),
+               CommitOperationAdd("recalibration.json", str(ROOT / "outputs/results/recal_sft_r5.json"))]
     elif what == "bench":
         repo, kind = f"{user}/knowwhen-phys-bench", "dataset"
         names = ["test_id.jsonl", "test_ood_params.jsonl", "test_ood_systems.jsonl", "manifest.json", "README.md"]

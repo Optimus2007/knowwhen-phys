@@ -190,3 +190,8 @@ Every Adaption job is logged here: config, dataset ID, job ID, platform win rate
 * Model: `kungfupanda12/knowwhen-phys`, public, SFT run 5 adapter (sha256 checked against the local file), base name set to `Qwen/Qwen3.5-4B`, card from `docs/release/MODEL_CARD.md`, Apache 2.0.
 * Benchmark: `datasets/kungfupanda12/knowwhen-phys-bench`, public, CC BY 4.0. Built by `scripts/stage_bench_release.py`: worked answers dropped, `params`, `gold` and `reference_value` stored as JSON strings, schema declared in the card. `load_dataset` from the Hub gives 1,000 items per split. Hashes match the frozen manifest and scores are identical on the saved run 5 outputs.
 * Both uploaded with `scripts/hf_publish.py`.
+
+## 2026-12-03: Kaggle model page and recalibration map (free)
+
+* Kaggle model `optimus2005/knowwhen-phys`, public, variation `Transformers/sft-r5-lora`: the same adapter files as on Hugging Face, the card and the license. The rules require the model on both Kaggle and Hugging Face (docs/RULES.md).
+* `scripts/recalibrate.py sft_r5`: a Platt map on the stated confidence, fitted on the 1,000 val outputs only (answers: a 0.976, b −0.879 on 908; "unpredictable": a 1.152, b −0.561 on 92). On the 900 test items, recalibrated minus raw: ECE −0.110 (−0.125 to −0.075), from 0.206 to 0.096; Brier −0.040 (−0.049 to −0.031); AURC +0.002 (+0.000 to +0.004); accuracy unchanged. Shipped as `recalibration.json` on Hugging Face and as version 2 of the Kaggle variation; `scripts/quickstart.py --recal` applies it. All other reported numbers stay raw.

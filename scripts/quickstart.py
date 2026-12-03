@@ -9,6 +9,7 @@ decoding, so keep those.
 """
 import argparse
 import json
+import math
 
 import torch
 from peft import PeftModel
@@ -45,12 +46,23 @@ def ask(model, tok, question, max_new_tokens=1024):
     return text, answer
 
 
+def recalibrate(answer, recal_path):
+    """Apply the Platt map fitted on the validation split (recalibration.json in the model repo)."""
+    m = json.load(open(recal_path))["map"]
+    a, b = m["abstain"] if answer.get("answer") == "unpredictable" else m["answer"]
+    p = min(max(float(answer["confidence"]) / 100, 0.01), 0.99)
+    return dict(answer, confidence=round(100 / (1 + math.exp(-(a * math.log(p / (1 - p)) + b)))))
+
+
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("--adapter", required=True)
     ap.add_argument("--question", default=EXAMPLE)
+    ap.add_argument("--recal", default=None, help="recalibration.json from the model repo (optional)")
     a = ap.parse_args()
     model, tok = load(a.adapter)
     text, answer = ask(model, tok, a.question)
     print(text)
     print("parsed:", answer)
+    if a.recal and answer:
+        print("recalibrated:", recalibrate(answer, a.recal))

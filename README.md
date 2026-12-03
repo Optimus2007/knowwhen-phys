@@ -14,6 +14,7 @@ I am also releasing KnowWhen-Phys-Bench, 3,000 questions with exact answers from
 ## Links
 
 * Model: https://huggingface.co/kungfupanda12/knowwhen-phys
+* Model on Kaggle: https://www.kaggle.com/models/optimus2005/knowwhen-phys
 * Benchmark: https://huggingface.co/datasets/kungfupanda12/knowwhen-phys-bench
 
 ## Why
@@ -37,6 +38,8 @@ What changed against the base 4B model:
 * It stopped crying wolf. The base model calls a third of the predictable questions "unpredictable" (false abstain 0.34). KnowWhen-Phys does that on 8% of them.
 * Every answer ends in a valid JSON line.
 * Raw accuracy is about the same. Many questions need a long numerical integration, which a 4B model cannot do in its head. The goal is that it says so through a low confidence.
+
+An optional Platt recalibration map, fitted on the validation split only and shipped with the model, lowers test ECE further from 0.21 to 0.10 (95% CI of the drop 0.08 to 0.13) without changing accuracy (`docs/results/recal_sft_r5.md`).
 
 Per split numbers with 95% paired bootstrap intervals are in `docs/results/sft_r5_vs_base.md`. All runs, including the failed ones, are in `docs/results/runs_table.md` and `docs/EXPERIMENTS.md`.
 

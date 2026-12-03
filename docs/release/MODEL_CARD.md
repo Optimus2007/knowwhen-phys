@@ -80,6 +80,18 @@ Rows from docs/results/runs_table.md in the GitHub repo:
 
 Against the base 4B model, run 5 cuts false abstentions from 0.34 to 0.08 and ECE from 0.64 to 0.21, keeps accuracy on predictable items about the same, and lowers AURC from 0.65 to 0.53. Its abstain recall (0.46) is lower than the base model's (0.81), but the base model calls a third of the predictable items unpredictable too, so its recall is not worth much. Per split numbers with 95% paired bootstrap intervals are in docs/results/sft_r5_vs_base.md.
 
+## Recalibrated confidence (optional)
+
+`recalibration.json` in this repo is a Platt map, p = sigmoid(a logit(c/100) + b), fitted on the 1,000 validation outputs only, with one map for answers and one for "unpredictable". `recalibrate()` in `scripts/quickstart.py` applies it. On the 900 test items it changes calibration like this (95% paired bootstrap CI):
+
+| metric | raw | recalibrated | difference |
+|---|---|---|---|
+| ECE | 0.206 | 0.096 | -0.110 (-0.125 to -0.075) |
+| Brier | 0.218 | 0.179 | -0.040 (-0.049 to -0.031) |
+| AURC | 0.525 | 0.527 | +0.002 (+0.000 to +0.004) |
+
+Accuracy does not change. The map mostly lowers the confidence on answers (80 becomes 62, 30 becomes 15), because the model is still somewhat overconfident. It cannot improve how well confidence ranks right above wrong answers (AURC). Every other number on this card is the raw model output.
+
 What the metrics mean:
 
 * accuracy: share of items answered correctly, where "unpredictable" is correct only on unpredictable items.
@@ -100,4 +112,5 @@ What the metrics mean:
 ## Links
 
 * Benchmark: https://huggingface.co/datasets/kungfupanda12/knowwhen-phys-bench.
+* Kaggle: https://www.kaggle.com/models/optimus2005/knowwhen-phys
 * Code: https://github.com/Optimus2007/knowwhen-phys
