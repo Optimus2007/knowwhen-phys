@@ -195,3 +195,9 @@ Every Adaption job is logged here: config, dataset ID, job ID, platform win rate
 
 * Kaggle model `optimus2005/knowwhen-phys`, public, variation `Transformers/sft-r5-lora`: the same adapter files as on Hugging Face, the card and the license. The rules require the model on both Kaggle and Hugging Face (docs/RULES.md).
 * `scripts/recalibrate.py sft_r5`: a Platt map on the stated confidence, fitted on the 1,000 val outputs only (answers: a 0.976, b −0.879 on 908; "unpredictable": a 1.152, b −0.561 on 92). On the 900 test items, recalibrated minus raw: ECE −0.110 (−0.125 to −0.075), from 0.206 to 0.096; Brier −0.040 (−0.049 to −0.031); AURC +0.002 (+0.000 to +0.004); accuracy unchanged. Shipped as `recalibration.json` on Hugging Face and as version 2 of the Kaggle variation; `scripts/quickstart.py --recal` applies it. All other reported numbers stay raw.
+
+## 2026-12-03: demo Space (free)
+
+* Static Hugging Face Space https://huggingface.co/spaces/kungfupanda12/knowwhen-phys-demo. Gradio Spaces now need a paid plan, static ones are free. Three tabs: the 900 test items with the saved base and run 5 outputs and the simulator truth, the calibration table and reliability plot, and a double pendulum "chaos lab" that labels a start as predictable or not with the benchmark's rule.
+* The chaos lab integrates in the browser with fixed step RK4 on the same equations. Checked against the scipy simulator on 5 starts: nominal angle identical to 3 decimals on 4, the verdict (predictable or not) identical on all 5; the strongly chaotic 30 s case differs in the nominal angle, as expected.
+* Built by `scripts/build_space.py` from saved outputs; the app is `space/index.html`, `space/app.js`, `space/sim.js`.

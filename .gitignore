@@ -37,3 +37,6 @@ docs/PLATFORM_NOTES.md
 data/adaption/
 research_notes/
 reports/
+
+# Space build output (scripts/build_space.py)
+space/data/

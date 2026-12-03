@@ -14,6 +14,7 @@ I am also releasing KnowWhen-Phys-Bench, 3,000 questions with exact answers from
 ## Links
 
 * Model: https://huggingface.co/kungfupanda12/knowwhen-phys
+* Demo: https://huggingface.co/spaces/kungfupanda12/knowwhen-phys-demo
 * Model on Kaggle: https://www.kaggle.com/models/optimus2005/knowwhen-phys
 * Benchmark: https://huggingface.co/datasets/kungfupanda12/knowwhen-phys-bench
 

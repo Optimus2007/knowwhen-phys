@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>KnowWhen-Phys demo</title>
+<style>
+  :root { --ink: #1d1d1f; --muted: #666; --line: #e3e3e3; --blue: #1f6fb4; --red: #c0504d; --green: #2e8b57; --orange: #e8822a; }
+  * { box-sizing: border-box; }
+  body { font: 15px/1.5 -apple-system, "Segoe UI", Roboto, sans-serif; color: var(--ink); margin: 0; background: #fafafa; }
+  main { max-width: 1100px; margin: 0 auto; padding: 24px 18px 60px; }
+  h1 { margin: 0 0 4px; font-size: 26px; }
+  .sub { color: var(--muted); margin: 0 0 14px; }
+  .links a { margin-right: 14px; color: var(--blue); }
+  .tabs { display: flex; gap: 6px; margin: 18px 0 14px; border-bottom: 1px solid var(--line); }
+  .tabs button { border: 0; background: none; padding: 9px 14px; font-size: 15px; cursor: pointer; color: var(--muted); border-bottom: 2px solid transparent; }
+  .tabs button.on { color: var(--ink); border-bottom-color: var(--blue); font-weight: 600; }
+  section { display: none; } section.on { display: block; }
+  .row { display: flex; gap: 12px; flex-wrap: wrap; align-items: end; margin-bottom: 12px; }
+  label { font-size: 13px; color: var(--muted); display: flex; flex-direction: column; gap: 3px; }
+  select, input[type=number] { font-size: 14px; padding: 5px 7px; border: 1px solid #ccc; border-radius: 6px; background: #fff; }
+  button.act { padding: 7px 14px; border-radius: 6px; border: 1px solid var(--blue); background: var(--blue); color: #fff; cursor: pointer; font-size: 14px; }
+  .card { background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; margin-bottom: 12px; }
+  .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  @media (max-width: 760px) { .cols { grid-template-columns: 1fr; } }
+  pre { white-space: pre-wrap; word-break: break-word; font-size: 13px; background: #f6f6f6; padding: 10px; border-radius: 8px; max-height: 340px; overflow: auto; margin: 8px 0 0; }
+  .tag { display: inline-block; padding: 1px 8px; border-radius: 10px; font-size: 13px; font-weight: 600; }
+  .ok { background: #e3f4ea; color: var(--green); } .bad { background: #fbe6e5; color: var(--red); }
+  table { border-collapse: collapse; width: 100%; font-size: 14px; background: #fff; }
+  th, td { border-bottom: 1px solid var(--line); padding: 7px 8px; text-align: right; }
+  th:first-child, td:first-child { text-align: left; }
+  .note { color: var(--muted); font-size: 13px; }
+  canvas { width: 100%; background: #fff; border: 1px solid var(--line); border-radius: 10px; }
+  input[type=range] { width: 200px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>KnowWhen-Phys</h1>
+  <p class="sub">A Qwen3.5-4B LoRA that answers physics questions with a confidence, and says <b>"unpredictable"</b> when a 0.1% measurement error is enough to change the answer.</p>
+  <div class="links">
+    <a href="https://huggingface.co/kungfupanda12/knowwhen-phys">Model</a>
+    <a href="https://huggingface.co/datasets/kungfupanda12/knowwhen-phys-bench">Benchmark</a>
+    <a href="https://www.kaggle.com/models/optimus2005/knowwhen-phys">Kaggle</a>
+    <a href="https://github.com/Optimus2007/knowwhen-phys">Code</a>
+  </div>
+
+  <div class="tabs">
+    <button data-tab="explore" class="on">Explore answers</button>
+    <button data-tab="calib">Calibration</button>
+    <button data-tab="chaos">Chaos lab</button>
+  </div>
+
+  <section id="explore" class="on">
+    <p class="note">The answers here are saved outputs from the evaluation run (greedy decoding, zero shot), shown unchanged. They are not live generations, because a 4B model needs a GPU.</p>
+    <div class="row">
+      <label>system<select id="sys"></select></label>
+      <label>items<select id="which">
+        <option value="unp">only unpredictable</option>
+        <option value="pred">only predictable</option>
+        <option value="win">base wrong, KnowWhen right</option>
+        <option value="all">all</option>
+      </select></label>
+      <label>item number<input id="idx" type="number" value="1" min="1" style="width:80px"></label>
+      <button class="act" id="prev">previous</button>
+      <button class="act" id="next">next</button>
+      <span class="note" id="count"></span>
+    </div>
+    <div class="card" id="question"></div>
+    <div class="cols">
+      <div class="card"><div id="base"></div><pre id="baseOut"></pre></div>
+      <div class="card"><div id="ft"></div><pre id="ftOut"></pre></div>
+    </div>
+  </section>
+
+  <section id="calib">
+    <p class="note">Same 900 test items for every model (300 per split). Lower is better for false abstain, ECE and AURC. The recalibration map was fitted on the validation split only.</p>
+    <div id="table"></div>
+    <div class="card" style="margin-top:12px">
+      <canvas id="rel" width="900" height="560"></canvas>
+      <p class="note">A calibrated model sits on the dashed line: when it says 70, it is right about 70% of the time. Points are 10 point confidence bins with at least 10 answers; bigger dots hold more answers.</p>
+    </div>
+  </section>
+
+  <section id="chaos">
+    <p class="note">A double pendulum (1 kg masses, 1 m arms) released from rest. The blue line starts at the angles you set. The orange lines start up to 0.1% away, as in the benchmark. The browser uses a fixed step RK4 integrator on the same equations as the benchmark's scipy solver; on long chaotic runs the exact path depends on the integrator, which is the point.</p>
+    <div class="row">
+      <label><span>upper arm start: <b id="v1">120</b> deg</span><input id="a1" type="range" min="-170" max="170" value="120"></label>
+      <label><span>lower arm start: <b id="v2">-60</b> deg</span><input id="a2" type="range" min="-170" max="170" value="-60"></label>
+      <label><span>horizon: <b id="vh">10</b> s</span><input id="hz" type="range" min="1" max="30" step="0.5" value="10"></label>
+      <button class="act" id="run">simulate</button>
+    </div>
+    <div class="card"><canvas id="dp" width="1000" height="420"></canvas><p id="verdict"></p></div>
+  </section>
+</main>
+<script src="sim.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

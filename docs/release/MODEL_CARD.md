@@ -112,5 +112,6 @@ What the metrics mean:
 ## Links
 
 * Benchmark: https://huggingface.co/datasets/kungfupanda12/knowwhen-phys-bench.
+* Demo: https://huggingface.co/spaces/kungfupanda12/knowwhen-phys-demo
 * Kaggle: https://www.kaggle.com/models/optimus2005/knowwhen-phys
 * Code: https://github.com/Optimus2007/knowwhen-phys
