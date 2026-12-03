@@ -232,7 +232,7 @@ Every Adaption job is logged here: config, dataset ID, job ID, platform win rate
 * Open issue: Adaption's SFT trains on the whole completion, so the model also learns to write the output block itself. The harness stops generation at the output fence and inserts the real output, so the learned output text is never used.
 * 5 tool prompts are the same scenario as a plain prompt (same dpo and sft overlap found earlier). Kept, since both rows give the same answer.
 
-## 2026-12-03: SFT run 6 prepared (not launched)
+## 2026-12-03: SFT run 6
 
 * Raw upload `knowwhen-phys-sft-v6`, dataset id 186d0e8d-8f65-4c04-be4c-a5d7b1e92706, succeeded, 29,119 rows. Leakage check passed again before upload. Raw uploads have cost nothing so far.
-* Config `sft_r6` uses the same settings as run 5 (instruction, 1 iteration, learning rate 1e-4). Waits for the owner's OK.
+* Config `sft_r6` uses the same settings as run 5 (instruction, 1 iteration, learning rate 1e-4). Launched with the owner's OK at 18:10 IST, run id d95513e7-5e5e-46db-a441-00a465a32667, training method read back as instruction, balance 600 before launch.
