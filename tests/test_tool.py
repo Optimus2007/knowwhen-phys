@@ -66,3 +66,33 @@ def test_v6_risk_bands():
     g, R, s, band, share = risk(near_top)
     assert band == 2 and confidence_v6(near_top, 60, share) == 85
     assert risk(dict(base, system="spring")) is None
+
+
+def test_tool_loop_with_fake_model_scores_gold():
+    """The loop, sandbox and scorer together, with a fake model that writes the gold program."""
+    from src.eval.score import score_item
+    from src.eval.tool_loop import tool_generate
+    from src.tool.format import STOP, finish
+
+    items = [json.loads(line) for line in open(ROOT / "data/samples/val_sample.jsonl")]
+    items = [it for it in items if it["system"] in {"pendulum", "orbit", "spring"}][:4]
+    by_prompt = {it["prompt"]: it for it in items}
+
+    def fake_gen(pairs, max_new, stop):
+        out = []
+        for prompt, so_far in pairs:
+            it = by_prompt[prompt]
+            if not so_far:
+                out.append("Plan.\n```python\n" + program(it) + "```\n" + STOP)
+            else:
+                res = json.loads(re.search(r"RESULT (\{.*\})", so_far).group(1))
+                ans, conf, sentence = finish(res, it["kind"], it["units"])
+                u = it["units"] if ans not in ("yes", "no", "unpredictable") else ""
+                out.append(sentence + "\n" + json.dumps({"answer": ans, "units": u, "confidence": conf}))
+        return out
+
+    res = tool_generate(fake_gen, [it["prompt"] for it in items])
+    for it, r in zip(items, res):
+        assert r["ran"] and r["run_ok"], r["transcript"][-300:]
+        assert "RESULT" not in r["final"]
+        assert score_item(it, r["final"])["correct"], (it["id"], r["final"])
