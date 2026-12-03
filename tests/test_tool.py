@@ -42,3 +42,27 @@ def test_gold_programs_match_generator_on_sample():
             if it.get("periodic"):
                 d = abs((d + it["periodic"] / 2) % it["periodic"] - it["periodic"] / 2)
             assert d <= 0.5 * it["tol"], (it["id"], res["answer"], ref)
+
+
+def test_tool_completion_format_parses():
+    from src.eval.score import parse
+    from src.tool.format import completion
+    res = {"answer": 12.3456, "spread": 0.1, "tol": 0.6, "predictable": True}
+    text = completion("Plan.", "print(1)", 'RESULT {"answer": 12.3456}', res, "num", "m")
+    p = parse(text)
+    assert p["strict_json"] and p["answer"] == 12.35 and p["confidence"] == 85
+    res = {"answer": -3.21, "spread": 35.4, "tol": 3.0, "predictable": False}
+    text = completion("Plan.", "print(1)", "RESULT {}", res, "num", "deg")
+    assert parse(text)["answer"] == "unpredictable" and "-3.21" in text
+
+
+def test_v6_risk_bands():
+    from src.gen.cues_v6 import confidence_v6, risk
+    base = dict(system="pendulum", qtype="angle_at_t", horizon=10.0, char_time=2.0, predictable=True,
+                params=dict(L=1.0, g=9.81, th0=10.0, w0=0.0))
+    g, R, s, band, share = risk(base)
+    assert g == "pend" and band == 0 and "below 20" in s
+    near_top = dict(base, horizon=40.0, params=dict(L=1.0, g=9.81, th0=179.0, w0=0.0), predictable=False)
+    g, R, s, band, share = risk(near_top)
+    assert band == 2 and confidence_v6(near_top, 60, share) == 85
+    assert risk(dict(base, system="spring")) is None
