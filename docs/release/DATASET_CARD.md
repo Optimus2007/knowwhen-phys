@@ -1,6 +1,6 @@
 ---
 # DRAFT. Not published. Fill the open items marked TODO before release.
-license: TODO
+license: TODO  # suggestion: cc-by-4.0 for the data
 task_categories:
   - question-answering
 language:
@@ -60,7 +60,13 @@ Each line is one JSON item. The main fields:
 * `ens_min`, `ens_max`: range of the 8 nudged reruns. `ftle`: a finite time Lyapunov estimate (analysis only, not used for the label).
 * `params`, `horizon`, `ood_keys`: the scenario and which parameters are out of range.
 
-TODO: list the remaining fields (`reasoning`, `response`, `confidence`, `method`, and so on) or drop them from the public files.
+* `periodic`: 360 for answers in degrees, so that angles are compared modulo a full turn, otherwise null.
+* `method`: how the gold value was computed: `closed_form`, `formula`, `numeric` (integration) or `inverse` (a search for the smallest value that meets a condition).
+* `sensitivity`, `char_time`: how strongly the answer reacts to the starting values, and the system's characteristic time.
+* `predictability_note`: one sentence on why the item is or is not predictable.
+* `generator_version`: version of the generator that built the item.
+
+The generator also writes a worked answer for every item. Those are left out of the public files, because they are in the style the model was trained on and nobody should train on test answers by accident.
 
 ## Scoring
 

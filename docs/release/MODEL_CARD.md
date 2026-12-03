@@ -2,7 +2,7 @@
 # DRAFT. Not published. Fill the open items marked TODO before release.
 base_model: Qwen/Qwen3.5-4B
 library_name: peft
-license: apache-2.0  # TODO confirm the Qwen3.5-4B license and match it
+license: apache-2.0  # same as Qwen/Qwen3.5-4B (checked on its model page)
 tags:
   - physics
   - calibration
@@ -28,7 +28,33 @@ For each question it gives:
 
 ## How to use
 
-TODO: a short transformers + peft snippet, tested on the released repo before publishing.
+`scripts/quickstart.py` in the GitHub repo does this end to end. The core of it:
+
+```python
+import torch
+from peft import PeftModel
+from transformers import AutoModelForImageTextToText, AutoTokenizer
+
+tok = AutoTokenizer.from_pretrained("Qwen/Qwen3.5-4B")
+# the adapter was trained on the full Qwen3.5 checkpoint, so load it with the image and text class
+model = AutoModelForImageTextToText.from_pretrained("Qwen/Qwen3.5-4B", dtype=torch.bfloat16, device_map="auto")
+model = PeftModel.from_pretrained(model, "TODO/knowwhen-phys").merge_and_unload().eval()
+
+question = ("A block of mass 1.19 kg slides without friction, held by a spring (k = 98.9 N/m) and a viscous damper "
+            "(c = 12.6 N s/m). What is the period of its damped oscillation, in seconds?")
+suffix = (" Treat every initial value as having a measurement error of about 0.1%.\n\n"
+          'Reason briefly, then end with one JSON line: {"answer": <number, "yes", "no" or "unpredictable">, '
+          '"units": "...", "confidence": <0 to 100>}. Answer "unpredictable" if a 0.1% change in the initial '
+          "values could move the answer by more than 5% or flip a yes/no answer.")
+ids = tok.apply_chat_template([{"role": "user", "content": question + suffix}], add_generation_prompt=True,
+                              enable_thinking=False, return_tensors="pt", return_dict=True).to(model.device)
+out = model.generate(**ids, max_new_tokens=1024, do_sample=False)
+print(tok.decode(out[0, ids["input_ids"].shape[1]:], skip_special_tokens=True))
+```
+
+Keep the precision sentence and the format line, thinking off and greedy decoding. That is how the model was trained and measured. It needs a GPU with about 10 GB in bf16.
+
+TODO: run `scripts/quickstart.py` once against the released HF repo (the GPU test is ready as the Kaggle kernel kwp-quickstart, waiting for the weekly quota).
 
 Greedy decoding with up to 1,024 new tokens is what every number below was measured with.
 
