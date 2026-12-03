@@ -80,6 +80,16 @@ CONFIGS = {
         hyperparams=dict(learning_rate=1e-4),
         idempotency_key="knowwhen-phys-sft-r5",
     ),
+    # same settings as sft_r5, version 6: computed risk sentences for pendulum and orbit rows, plus 6,119 tool mode rows
+    "sft_r6": dict(
+        dataset_id="186d0e8d-8f65-4c04-be4c-a5d7b1e92706",
+        model="Qwen/Qwen3.5-4B",
+        training_method="instruction",
+        data_format="chat",
+        max_iterations=1,
+        hyperparams=dict(learning_rate=1e-4),
+        idempotency_key="knowwhen-phys-sft-r6",
+    ),
     # DPO warm started from the sft_r5 adapter (private HF repo). Alignment run 1 lost the format at
     # learning rate 1e-4, so: learning rate 5e-6 and rpo_alpha 1.0 (an SFT loss on the chosen answers).
     # Pairs v3: confidence from sft_r5 on val, approximation confidences rescaled to measured accuracy.
