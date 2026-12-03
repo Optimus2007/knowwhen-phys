@@ -38,7 +38,7 @@ from transformers import AutoModelForImageTextToText, AutoTokenizer
 tok = AutoTokenizer.from_pretrained("Qwen/Qwen3.5-4B")
 # the adapter was trained on the full Qwen3.5 checkpoint, so load it with the image and text class
 model = AutoModelForImageTextToText.from_pretrained("Qwen/Qwen3.5-4B", dtype=torch.bfloat16, device_map="auto")
-model = PeftModel.from_pretrained(model, "TODO/knowwhen-phys").merge_and_unload().eval()
+model = PeftModel.from_pretrained(model, "kungfupanda12/knowwhen-phys").merge_and_unload().eval()
 
 question = ("A block of mass 1.19 kg slides without friction, held by a spring (k = 98.9 N/m) and a viscous damper "
             "(c = 12.6 N s/m). What is the period of its damped oscillation, in seconds?")
@@ -100,5 +100,5 @@ What the metrics mean:
 
 ## Links
 
-* Benchmark: TODO Hugging Face dataset link.
-* Code: TODO GitHub link (the repo is private until release).
+* Benchmark: https://huggingface.co/datasets/kungfupanda12/knowwhen-phys-bench (planned name, not created yet).
+* Code: https://github.com/Optimus2007/knowwhen-phys (private until release).

@@ -1,6 +1,6 @@
 ---
 # DRAFT. Not published. Fill the open items marked TODO before release.
-license: TODO  # suggestion: cc-by-4.0 for the data
+license: cc-by-4.0
 task_categories:
   - question-answering
 language:

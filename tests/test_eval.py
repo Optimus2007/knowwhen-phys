@@ -100,7 +100,7 @@ def test_paired_diff_sign():
 
 
 def test_score_gold_response_is_perfect():
-    for l in open("data/samples/test_id_sample.jsonl"):
+    for l in open("data/samples/val_sample.jsonl"):
         it = json.loads(l)
         r = score_item(it, it["response"])
         assert r["correct"] and r["format_ok"] and r["strict_json"], it["id"]
