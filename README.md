@@ -11,6 +11,11 @@ KnowWhen-Phys is a LoRA adapter for Qwen3.5-4B, trained on the Adaption platform
 
 I am also releasing KnowWhen-Phys-Bench, 3,000 questions with exact answers from simulators. Because every item is generated and frozen with a hash, it cannot be in any pretraining corpus.
 
+## Links
+
+* Model: https://huggingface.co/kungfupanda12/knowwhen-phys
+* Benchmark: https://huggingface.co/datasets/kungfupanda12/knowwhen-phys-bench
+
 ## Why
 
 Small models answer physics questions with the same confidence whether they are right or not. They also give a precise number for a double pendulum ten seconds out, which nobody can know. For an engineering check, a model that says "I am 10% sure" or "this cannot be predicted" is more useful than one that is confidently wrong.

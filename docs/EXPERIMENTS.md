@@ -184,3 +184,9 @@ Every Adaption job is logged here: config, dataset ID, job ID, platform win rate
 * If DPO is tried again: drop or shrink the confidence pairs (they gave the corruption), keep only abstain and commit pairs, and add a small SFT term on chosen (rpo_alpha around 0.2, since 1.0 was reported unstable) or stop after a few hundred steps. The held out preference accuracy was already 0.995 at step 467 of 2,327, so most of the run was spent pushing margins with no gain.
 * `scripts/runs_table.py` writes `docs/results/runs_table.md`: every base model and fine tuned run on the same 900 test items and the val split, scored from saved outputs.
 * Balance after align_r3 still 600 (owner checked on 2026-12-03). Alignment run 3 cost nothing visible, like the earlier runs.
+
+## 2026-12-03: public release on Hugging Face (owner asked to publish)
+
+* Model: `kungfupanda12/knowwhen-phys`, public, SFT run 5 adapter (sha256 checked against the local file), base name set to `Qwen/Qwen3.5-4B`, card from `docs/release/MODEL_CARD.md`, Apache 2.0.
+* Benchmark: `datasets/kungfupanda12/knowwhen-phys-bench`, public, CC BY 4.0. Built by `scripts/stage_bench_release.py`: worked answers dropped, `params`, `gold` and `reference_value` stored as JSON strings, schema declared in the card. `load_dataset` from the Hub gives 1,000 items per split. Hashes match the frozen manifest and scores are identical on the saved run 5 outputs.
+* Both uploaded with `scripts/hf_publish.py`.

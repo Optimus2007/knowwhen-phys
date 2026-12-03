@@ -1,5 +1,4 @@
 ---
-# DRAFT. Not published. Fill the open items marked TODO before release.
 license: cc-by-4.0
 task_categories:
   - question-answering
@@ -12,6 +11,54 @@ tags:
   - benchmark
 size_categories:
   - 1K<n<10K
+dataset_info:
+  features:
+    - name: id
+      dtype: string
+    - name: split
+      dtype: string
+    - name: system
+      dtype: string
+    - name: qtype
+      dtype: string
+    - name: prompt
+      dtype: string
+    - name: gold
+      dtype: string
+    - name: kind
+      dtype: string
+    - name: units
+      dtype: string
+    - name: tol
+      dtype: float64
+    - name: periodic
+      dtype: float64
+    - name: predictable
+      dtype: bool
+    - name: reference_value
+      dtype: string
+    - name: ens_min
+      dtype: float64
+    - name: ens_max
+      dtype: float64
+    - name: ftle
+      dtype: float64
+    - name: sensitivity
+      dtype: float64
+    - name: char_time
+      dtype: float64
+    - name: horizon
+      dtype: float64
+    - name: params
+      dtype: string
+    - name: method
+      dtype: string
+    - name: predictability_note
+      dtype: string
+    - name: generator_version
+      dtype: string
+    - name: ood_keys
+      sequence: string
 configs:
   - config_name: default
     data_files:
@@ -49,7 +96,7 @@ Each question is rerun from 8 starting states, each nudged at random by up to 0.
 
 ## Fields
 
-Each line is one JSON item. The main fields:
+Each line is one JSON item. `params`, `gold` and `reference_value` change type from item to item, so they are stored as JSON strings: call `json.loads` on them. The main fields:
 
 * `id`, `split`, `system`, `qtype`: identifiers.
 * `prompt`: the full question, including the precision statement and the answer format.
@@ -85,7 +132,7 @@ Zero shot, greedy, first 300 items of each split pooled. Full tables with confid
 | Qwen3.5-9B zero shot | 900 | 0.38 | 0.37 | 0.51 | 0.12 | 0.57 | 0.56 | 0.56 | 0.90 |
 | 4B + SFT run 5, zero shot | 900 | 0.30 | 0.29 | 0.46 | 0.08 | 0.21 | 0.22 | 0.53 | 1.00 |
 
-The last row is the KnowWhen-Phys release candidate (TODO: keep only the run that is actually released).
+The last row is the released KnowWhen-Phys model, [kungfupanda12/knowwhen-phys](https://huggingface.co/kungfupanda12/knowwhen-phys). Code, scorer and full tables: https://github.com/Optimus2007/knowwhen-phys.
 
 ## Freezing and leakage
 

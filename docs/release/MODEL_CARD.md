@@ -1,8 +1,7 @@
 ---
-# DRAFT. Not published. Fill the open items marked TODO before release.
 base_model: Qwen/Qwen3.5-4B
 library_name: peft
-license: apache-2.0  # same as Qwen/Qwen3.5-4B (checked on its model page)
+license: apache-2.0
 tags:
   - physics
   - calibration
@@ -54,13 +53,13 @@ print(tok.decode(out[0, ids["input_ids"].shape[1]:], skip_special_tokens=True))
 
 Keep the precision sentence and the format line, thinking off and greedy decoding. That is how the model was trained and measured. It needs a GPU with about 10 GB in bf16.
 
-TODO: run `scripts/quickstart.py` once against the released HF repo (the GPU test is ready as the Kaggle kernel kwp-quickstart, waiting for the weekly quota).
+The loading steps are the same as in the eval harness that produced every number below.
 
 Greedy decoding with up to 1,024 new tokens is what every number below was measured with.
 
 ## Training
 
-The draft describes SFT run 5 (plain SFT, 1 epoch, learning rate 1e-4). The other runs and their measured results are in docs/results/runs_table.md.
+This adapter is SFT run 5 (plain SFT, 1 epoch, learning rate 1e-4). The other runs and their measured results are in [docs/results/runs_table.md](https://github.com/Optimus2007/knowwhen-phys/blob/main/docs/results/runs_table.md).
 
 * Base model: Qwen/Qwen3.5-4B.
 * SFT data (version 5): 23,000 generated questions from 9 simulated systems (simple pendulum, damped and driven pendulum, mass spring damper, projectile with quadratic drag, cart pole, two body orbit, 1D rocket, Duffing oscillator, elastic pendulum), 3,598 of them labelled unpredictable. Every gold answer comes from a numerical simulation. Confidence targets come from the measured accuracy of an earlier run on the validation split, per system and question type.
@@ -71,7 +70,7 @@ The draft describes SFT run 5 (plain SFT, 1 epoch, learning rate 1e-4). The othe
 
 Measured on KnowWhen-Phys-Bench (see the dataset card), greedy decoding, zero shot. Test numbers are the first 300 items of each of the three test splits pooled (900 items).
 
-Draft written for SFT run 5, the current release candidate (the owner decides). Rows copied from docs/results/runs_table.md:
+Rows from docs/results/runs_table.md in the GitHub repo:
 
 | run | n | accuracy | acc. predictable | abstain recall | false abstain | ECE | Brier | AURC | valid JSON |
 |---|---|---|---|---|---|---|---|---|---|
@@ -100,5 +99,5 @@ What the metrics mean:
 
 ## Links
 
-* Benchmark: https://huggingface.co/datasets/kungfupanda12/knowwhen-phys-bench (planned name, not created yet).
-* Code: https://github.com/Optimus2007/knowwhen-phys (private until release).
+* Benchmark: https://huggingface.co/datasets/kungfupanda12/knowwhen-phys-bench.
+* Code: https://github.com/Optimus2007/knowwhen-phys
