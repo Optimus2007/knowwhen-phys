@@ -209,3 +209,14 @@ Every Adaption job is logged here: config, dataset ID, job ID, platform win rate
 * Unpredictable rows sit in pendulums, orbits and driven double well systems; projectiles, cart pole and rockets have almost none. My own count over all 23,000 rows with a rough keyword grouping agrees: pendulum 26% unpredictable, orbit 29%, double well 56%, spring 7%, projectile, cart pole and rocket 1% or less. Total unpredictable 3,598, matching the build summary.
 * Risk this shows: the model could learn the system name as a shortcut for "unpredictable". The held out systems split tests for that.
 * Adaptive Data output, Visualize's own analysis of 1,000 pairs: 896 kept exactly the same topic set, 998 kept every original topic; rewritten prompts are about 2.3 times as long and add section headings, parameter lists and an explicit task. Consistent with my check (4,317 of 5,000 kept every number).
+
+## 2026-12-03: why abstention is weak, and what could fix it (free, CPU only)
+
+* Diagnostic on saved outputs. A lookup on (system, question type) alone predicts "unpredictable" with AUROC 0.89 on val, run 5's abstain decision 0.65. Inside test groups that hold both labels (210 items, all 57 unpredictable ones), base and run 5 have within group AUROC 0.60 and 0.61. Base sits at recall 0.81 with false abstain 0.61 there, run 5 at 0.46 and 0.23. So SFT moved the threshold along the same weak curve. Test was only read, nothing was fitted on it.
+* Cause in the data: about 6,500 v5 traces state the horizon in periods and then assert "often chaotic" or "stays regular", with no step that leads to the verdict.
+* `scripts/audit_predictability.py` (val and training splits only, results in `docs/results/predictability_audit.md`):
+  * Labels are mostly stable. Each mixed group val item was rebuilt from its seed (314 of 314 matched) and rerun with 32 fresh nudged starts. Expected share of labels a fresh 8 start ensemble would flip: 3.5%, highest for driven pendulum compare_drive (13%).
+  * Running the nudged ensemble gives within group AUROC 0.98. That is the ceiling for a model that runs code.
+  * Variables a person can compute from the prompt: pendulum energy against the top of the swing 0.93; for orbits, number of orbits times k = 2 v^2 a / GM (a 0.1% speed error shifts the period and the timing error grows linearly with the orbits) 0.94, and k alone 1.00 for period and apoapsis questions.
+  * A lambda table from the training splits' stored ftle, applied as lambda T against ln 50, works for the plain pendulum (0.84) but not for the driven pendulum (0.52 to 0.77). Orbits have no ftle, their error growth is linear.
+  * One chain per system chosen from the physics (pendulum energy, orbit N times k, driven pendulum lambda T): 0.78 overall, 0.93 to 1.00 on pendulum and orbit groups. The driven pendulum needs the ensemble run in code.
