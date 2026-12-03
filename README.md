@@ -53,6 +53,21 @@ Per split numbers with 95% paired bootstrap intervals are in `docs/results/sft_r
 5. **AutoScientist.** Five SFT runs and three alignment (DPO) runs, one of which stopped as unstable. SFT run 5 (23,000 rows, LoRA rank 16) is the release. The DPO runs scored a higher platform win rate but did worse on this benchmark, so they are not released. Why is written up in `docs/EXPERIMENTS.md`.
 6. **No leakage.** The test splits were frozen first. `scripts/check_leakage.py` checks every training set for copies, rephrased copies and near duplicate scenarios, and 5 systems are held out completely.
 
+### Checking the data with Visualize
+
+I looked at the run 5 training set (`knowwhen-phys-sft-v5`) in Adaption's Visualize, to check what the model was actually trained on.
+
+![Share of prompts by theme](docs/figures/visualize/01_share_by_theme.png)
+![Answered and unpredictable rows by theme](docs/figures/visualize/02_unpredictable_by_theme.png)
+
+Two things stood out. Pendulums are the biggest theme by a wide margin. And the "unpredictable" rows are not spread evenly. They sit almost entirely in pendulums, orbits and driven double well systems, while projectiles, cart pole and rockets have almost none. That is what the physics says should happen, since those systems are not chaotic over the horizons I ask about. It also means the model could learn "pendulum means unpredictable" as a shortcut, which is why the held out systems split exists.
+
+The bars in the second chart add up to about 5,000 rows, so Visualize seems to work on a sample. I counted the full 23,000 rows myself with a rough keyword grouping and got the same picture: about 26% of pendulum rows and 56% of double well rows are unpredictable, against 1% or less for projectiles, cart pole and rockets.
+
+![Adaptive Data prompts before and after](docs/figures/visualize/04_adaptive_data_prompts.png)
+
+I also used Visualize on the Adaptive Data output to compare the original and rewritten prompts. On its sample of 1,000 pairs, 896 kept exactly the same topics and 998 kept every original topic. The rewrite mostly added structure: section headings, parameter lists and an explicit task. That matches my own check, where 4,317 of 5,000 rewritten prompts kept every number.
+
 ## Output format
 
     <short reasoning paragraph>

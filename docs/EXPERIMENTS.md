@@ -201,3 +201,11 @@ Every Adaption job is logged here: config, dataset ID, job ID, platform win rate
 * Static Hugging Face Space https://huggingface.co/spaces/kungfupanda12/knowwhen-phys-demo. Gradio Spaces now need a paid plan, static ones are free. Three tabs: the 900 test items with the saved base and run 5 outputs and the simulator truth, the calibration table and reliability plot, and a double pendulum "chaos lab" that labels a start as predictable or not with the benchmark's rule.
 * The chaos lab integrates in the browser with fixed step RK4 on the same equations. Checked against the scipy simulator on 5 starts: nominal angle identical to 3 decimals on 4, the verdict (predictable or not) identical on all 5; the strongly chaotic 30 s case differs in the nominal angle, as expected.
 * Built by `scripts/build_space.py` from saved outputs; the app is `space/index.html`, `space/app.js`, `space/sim.js`.
+
+## 2026-12-03: Visualize (free)
+
+* Looked at `knowwhen-phys-sft-v5` and the Adaptive Data output (shown in the app as physics_reasoning_with_uncertainty) in Adaption's Visualize. No credits used. Screenshots in `docs/figures/visualize/`.
+* Theme chart: pendulums are about a third of the rows, every other theme 8% to 14%. The answered vs unpredictable chart sums to about 5,000 rows, so Visualize works on a sample.
+* Unpredictable rows sit in pendulums, orbits and driven double well systems; projectiles, cart pole and rockets have almost none. My own count over all 23,000 rows with a rough keyword grouping agrees: pendulum 26% unpredictable, orbit 29%, double well 56%, spring 7%, projectile, cart pole and rocket 1% or less. Total unpredictable 3,598, matching the build summary.
+* Risk this shows: the model could learn the system name as a shortcut for "unpredictable". The held out systems split tests for that.
+* Adaptive Data output, Visualize's own analysis of 1,000 pairs: 896 kept exactly the same topic set, 998 kept every original topic; rewritten prompts are about 2.3 times as long and add section headings, parameter lists and an explicit task. Consistent with my check (4,317 of 5,000 kept every number).
