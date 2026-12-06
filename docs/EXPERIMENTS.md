@@ -252,3 +252,10 @@ Every Adaption job is logged here: config, dataset ID, job ID, platform win rate
 * val_ood_systems result (`scripts/fallback_eval.py`, rule fixed before scoring). Run 6 plain: accuracy 0.177, abstain recall 0.19, false abstain 0.03, ECE 0.29, AURC 0.79. Tool mode alone: accuracy 0.087, strict JSON 0.52. Fallback: tool answer used on 64 of 300, accuracy 0.187, abstain recall 0.23, false abstain 0.03, ECE 0.33, AURC 0.78, strict JSON 1.00. Run 5 plain: accuracy 0.217, abstain recall 0.42, false abstain 0.13, ECE 0.28, AURC 0.76.
 * So on fresh held out system items the fallback behaves as it did on test: about the plain level, valid JSON everywhere, slightly worse ECE. On the 64 items where the tool answer is used, it is right on 13 with mean confidence 81 (plain is right on 10 of the same items). The tool mode is overconfident on systems it has no program for.
 * With the rule now checked on a dev set, the test numbers for run 6 with the fallback stand as computed earlier: pooled accuracy 0.71, abstain recall 0.77, false abstain 0.015, ECE 0.06, AURC 0.14, strict JSON 1.00; test_id 0.98, test_ood_params 0.96, test_ood_systems 0.20.
+
+## 2026-12-06: run 6 with tool mode becomes the release (owner's OK)
+
+* Release = SFT run 6 adapter, used in tool mode with the plain fallback. Test pooled (900): accuracy 0.71, abstain recall 0.77, false abstain 0.02, ECE 0.06, AURC 0.14, valid JSON 1.00. Against the base 4B: accuracy +0.40 (CI +0.36 to +0.44). test_ood_systems accuracy 0.20, below the base model's 0.26 there (CI of the difference −0.13 to −0.00).
+* Fallback answers saved as a normal predictions folder by `scripts/fallback_eval.py --write`, so `compare_runs.py` and `runs_table.py` score them like any run.
+* `scripts/quickstart.py --tool` runs the same loop and fallback. Not yet run on a GPU, only the eval harness behind it was.
+* Hugging Face: run 5 tagged `sft-r5` in the model repo before the upload. `recalibration.json` removed from main since it was fitted for run 5. Space rebuilt with run 6 outputs (tool transcripts shown) and without the run 5 recalibration plot.

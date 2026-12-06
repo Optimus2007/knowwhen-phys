@@ -40,7 +40,7 @@ function show() {
   if (e.note) q += `<br><span class="note">${esc(e.note)}</span>`;
   $("question").innerHTML = q;
   $("base").innerHTML = `<b>Qwen3.5-4B base</b>: answer <code>${esc(e.base.answer)}</code>, confidence ${Math.round(e.base.confidence)} ${verdictTag(e.base.correct)}`;
-  $("ft").innerHTML = `<b>KnowWhen-Phys</b>: answer <code>${esc(e.ft.answer)}</code>, confidence ${Math.round(e.ft.confidence)} (recalibrated ${e.ft.recal}) ${verdictTag(e.ft.correct)}`;
+  $("ft").innerHTML = `<b>KnowWhen-Phys</b>: answer <code>${esc(e.ft.answer)}</code>, confidence ${Math.round(e.ft.confidence)}, ${e.ft.mode === "tool" ? "from its own code" : "plain answer (code failed)"} ${verdictTag(e.ft.correct)}`;
   $("baseOut").textContent = e.base.output;
   $("ftOut").textContent = e.ft.output;
 }
@@ -69,7 +69,7 @@ function drawRel() {
   const t = [0, 0.2, 0.4, 0.6, 0.8, 1];
   const [X, Y] = axes(ctx, W, H, pad, "stated confidence", "share actually correct", 0, 1, 0, 1, t, t);
   ctx.setLineDash([6, 5]); ctx.strokeStyle = "#999"; ctx.beginPath(); ctx.moveTo(X(0), Y(0)); ctx.lineTo(X(1), Y(1)); ctx.stroke(); ctx.setLineDash([]);
-  const series = [["base", "Qwen3.5-4B base", "#c0504d"], ["ft", "KnowWhen-Phys", "#1f6fb4"], ["recal", "KnowWhen-Phys, recalibrated", "#2e8b57"]];
+  const series = [["base", "Qwen3.5-4B base", "#c0504d"], ["ft", "KnowWhen-Phys", "#1f6fb4"]];
   series.forEach(([k, name, col], j) => {
     const pts = M.reliability[k].filter(p => p.n >= 10);
     ctx.strokeStyle = col; ctx.fillStyle = col; ctx.lineWidth = 2; ctx.beginPath();

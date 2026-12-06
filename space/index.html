@@ -37,7 +37,7 @@
 <body>
 <main>
   <h1>KnowWhen-Phys</h1>
-  <p class="sub">A Qwen3.5-4B LoRA that answers physics questions with a confidence, and says <b>"unpredictable"</b> when a 0.1% measurement error is enough to change the answer.</p>
+  <p class="sub">A Qwen3.5-4B LoRA that answers physics questions by writing and running its own small simulation, gives a confidence, and says <b>"unpredictable"</b> when a 0.1% measurement error is enough to change the answer.</p>
   <div class="links">
     <a href="https://huggingface.co/kungfupanda12/knowwhen-phys">Model</a>
     <a href="https://huggingface.co/datasets/kungfupanda12/knowwhen-phys-bench">Benchmark</a>
@@ -74,7 +74,7 @@
   </section>
 
   <section id="calib">
-    <p class="note">Same 900 test items for every model (300 per split). Lower is better for false abstain, ECE and AURC. The recalibration map was fitted on the validation split only.</p>
+    <p class="note">Same 900 test items for every model (300 per split). Lower is better for false abstain, ECE and AURC. KnowWhen-Phys runs in tool mode: it writes a short program, runs it from 8 nudged starts, and answers from the output. If the code fails it falls back to its plain answer.</p>
     <div id="table"></div>
     <div class="card" style="margin-top:12px">
       <canvas id="rel" width="900" height="560"></canvas>

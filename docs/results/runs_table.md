@@ -19,6 +19,9 @@ Every number below is computed from saved model outputs. Lower is better for fal
 | 4B + alignment run 1, zero shot | 900 | 0.23 | 0.24 | 0.19 | 0.07 | 0.52 | 0.45 | 0.68 | 0.06 |
 | 4B + SFT run 5, zero shot | 900 | 0.30 | 0.29 | 0.46 | 0.08 | 0.21 | 0.22 | 0.53 | 1.00 |
 | 4B + SFT run 5 + DPO (alignment run 3), zero shot | 900 | 0.23 | 0.22 | 0.32 | 0.08 | 0.22 | 0.22 | 0.66 | 0.89 |
+| 4B + SFT run 6, zero shot | 900 | 0.31 | 0.31 | 0.28 | 0.04 | 0.18 | 0.21 | 0.52 | 1.00 |
+| 4B + SFT run 6, tool mode | 900 | 0.67 | 0.66 | 0.77 | 0.05 | 0.14 | 0.15 | 0.14 | 0.83 |
+| 4B + SFT run 6, tool mode with plain fallback | 900 | 0.71 | 0.71 | 0.77 | 0.02 | 0.06 | 0.14 | 0.14 | 1.00 |
 
 ## Validation, all items
 
@@ -31,3 +34,6 @@ Every number below is computed from saved model outputs. Lower is better for fal
 | 4B + alignment run 1, zero shot | 1000 | 0.25 | 0.25 | 0.30 | 0.06 | 0.48 | 0.41 | 0.64 | 0.07 |
 | 4B + SFT run 5, zero shot | 1000 | 0.38 | 0.38 | 0.44 | 0.05 | 0.12 | 0.17 | 0.39 | 1.00 |
 | 4B + SFT run 5 + DPO (alignment run 3), zero shot | 1000 | 0.30 | 0.28 | 0.40 | 0.07 | 0.15 | 0.20 | 0.56 | 0.87 |
+| 4B + SFT run 6, zero shot | 1000 | 0.39 | 0.39 | 0.38 | 0.04 | 0.10 | 0.15 | 0.37 | 1.00 |
+| 4B + SFT run 6, tool mode | 300 | 0.96 | 0.97 | 0.88 | 0.01 | 0.14 | 0.05 | 0.03 | 0.99 |
+| 4B + SFT run 6, tool mode with plain fallback | 300 | 0.96 | 0.97 | 0.88 | 0.01 | 0.14 | 0.04 | 0.03 | 1.00 |

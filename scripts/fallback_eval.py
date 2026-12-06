@@ -2,6 +2,10 @@
 valid JSON line, otherwise use a plain mode answer.
 
     python scripts/fallback_eval.py <tool preds dir> <plain preds dir> <split> [<plain preds dir 2>]
+    python scripts/fallback_eval.py --write <tool preds dir> <plain preds dir> <out dir>
+
+--write saves the combined answers for every split as a normal predictions folder, so the usual
+scripts (compare_runs.py, runs_table.py) can score them.
 
 The rule was written down (docs/EXPERIMENTS.md, 2026-12-06) before it was scored on val_ood_systems.
 """
@@ -30,7 +34,27 @@ def use_tool(p):
     return bool(p["ran"] and p["run_ok"] and parse(p["output"])["strict_json"])
 
 
+def write(tool_dir, plain_dir, out_dir):
+    out = Path(out_dir)
+    out.mkdir(parents=True, exist_ok=True)
+    splits = sorted({Path(f).name.split(".")[0] for f in glob.glob(f"{tool_dir}/*.jsonl")})
+    for split in splits:
+        tool, plain = load(tool_dir, split), load(plain_dir, split)
+        with open(out / f"{split}.jsonl", "w") as f:
+            for i in sorted(tool):
+                t = use_tool(tool[i])
+                src = tool[i] if t else plain[i]
+                f.write(json.dumps(dict(id=i, sample=0, output=src["output"], source="tool" if t else "plain",
+                                        truncated=src.get("truncated", False))) + "\n")
+        print(split, len(tool))
+    (out / "meta.json").write_text(json.dumps(dict(rule="tool answer if the code ran and the answer has a valid JSON "
+                                                        "line, else the plain answer", tool=str(tool_dir),
+                                                   plain=str(plain_dir)), indent=1))
+
+
 def main():
+    if sys.argv[1] == "--write":
+        return write(*sys.argv[2:5])
     tool_dir, plain_dir, split = sys.argv[1:4]
     items = bench_items(split)
     tool, plain = load(tool_dir, split), load(plain_dir, split)

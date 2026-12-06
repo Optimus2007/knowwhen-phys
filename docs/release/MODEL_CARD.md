@@ -20,14 +20,26 @@ For each question it gives:
 * a confidence from 0 to 100,
 * or the answer "unpredictable" when the system is chaotic or the horizon is too long for the stated measurement precision.
 
+It works in two modes:
+
+* **Tool mode** (the headline numbers). The model writes one short Python program for the question and a call to `check()`, which reruns the program from 8 starts nudged by 0.1%. The program runs in a restricted subprocess, and the model reads the printed result and finishes with its JSON line. If the code fails or the answer has no valid JSON line, the plain mode answer is used instead.
+* **Plain mode**. The model reasons in text and answers directly, with no code.
+
 ## Output format
 
-    <short reasoning paragraph>
+    <short reasoning, and in tool mode a ```python block and its ```output>
     {"answer": <number|"yes"|"no"|"unpredictable">, "units": "...", "confidence": 0-100}
 
 ## How to use
 
-`scripts/quickstart.py` in the GitHub repo does this end to end. The core of it:
+From the GitHub repo:
+
+    python scripts/quickstart.py --adapter kungfupanda12/knowwhen-phys --tool     # tool mode with the fallback
+    python scripts/quickstart.py --adapter kungfupanda12/knowwhen-phys            # plain mode
+
+Tool mode needs `src/tool` and `src/eval` from the repo. The sandbox (`src/tool/sandbox.py`) runs the model's code with `python -I` in an empty temp folder, with an empty environment, a CPU time limit, and only math, numpy, scipy, json and cmath allowed as imports. It is a guard against accidents, not a security boundary, so do not point it at untrusted prompts.
+
+Plain mode with transformers alone:
 
 ```python
 import torch
@@ -53,44 +65,39 @@ print(tok.decode(out[0, ids["input_ids"].shape[1]:], skip_special_tokens=True))
 
 Keep the precision sentence and the format line, thinking off and greedy decoding. That is how the model was trained and measured. It needs a GPU with about 10 GB in bf16.
 
-The loading steps are the same as in the eval harness that produced every number below.
-
-Greedy decoding with up to 1,024 new tokens is what every number below was measured with.
-
 ## Training
 
-This adapter is SFT run 5 (plain SFT, 1 epoch, learning rate 1e-4). The other runs and their measured results are in [docs/results/runs_table.md](https://github.com/Optimus2007/knowwhen-phys/blob/main/docs/results/runs_table.md).
+This adapter is SFT run 6 (plain SFT, 1 epoch, learning rate 1e-4). The previous release, SFT run 5, is kept under the tag `sft-r5` of this repo. All runs and their measured results are in [docs/results/runs_table.md](https://github.com/Optimus2007/knowwhen-phys/blob/main/docs/results/runs_table.md).
 
 * Base model: Qwen/Qwen3.5-4B.
-* SFT data (version 5): 23,000 generated questions from 9 simulated systems (simple pendulum, damped and driven pendulum, mass spring damper, projectile with quadratic drag, cart pole, two body orbit, 1D rocket, Duffing oscillator, elastic pendulum), 3,598 of them labelled unpredictable. Every gold answer comes from a numerical simulation. Confidence targets come from the measured accuracy of an earlier run on the validation split, per system and question type.
+* SFT data (version 6, 29,119 rows):
+  * 23,000 plain rows from 9 simulated systems (simple pendulum, damped and driven pendulum, mass spring damper, projectile with quadratic drag, cart pole, two body orbit, 1D rocket, Duffing oscillator, elastic pendulum). For pendulum and orbit questions the predictability sentence is a risk number the model can work out from the question (periods ahead divided by the distance from the energy needed to go over the top, or orbits ahead times how strongly a speed error changes the period), with thresholds measured on training splits.
+  * 6,119 tool rows: the question, a program from `src/tool/programs.py` for that question type with the item's numbers, the program's real output, and the answer. Rows where the program disagrees with the simulator's gold answer were dropped. 607 of them end in "unpredictable" because the nudged runs disagree.
+* Every gold answer comes from a numerical simulation, and the "unpredictable" label from rerunning 8 starts nudged by 0.1%.
 * Training was done by the Adaption AutoScientist, LoRA rank 16, alpha 32, all attention and MLP projections.
-* No test item was used for training or for choosing the confidence targets. `scripts/check_leakage.py` checks every training set against the frozen test splits for copies, rephrased copies and near duplicate scenarios.
+* No test item was used for training or for any choice. `scripts/check_leakage.py` checks every training set against the frozen test splits. The fallback rule was checked on a separate dev split of the held out systems (`val_ood_systems`, seed 7001) before its test numbers were reported.
 
 ## Evaluation
 
 Measured on KnowWhen-Phys-Bench (see the dataset card), greedy decoding, zero shot. Test numbers are the first 300 items of each of the three test splits pooled (900 items).
 
-Rows from docs/results/runs_table.md in the GitHub repo:
+| model | accuracy | acc. predictable | abstain recall | false abstain | ECE | AURC | valid JSON |
+|---|---|---|---|---|---|---|---|
+| Qwen3.5-4B (base) | 0.31 | 0.28 | 0.81 | 0.34 | 0.64 | 0.65 | 0.95 |
+| Qwen3.5-9B | 0.38 | 0.37 | 0.51 | 0.12 | 0.57 | 0.56 | 0.90 |
+| SFT run 5, plain mode (previous release) | 0.30 | 0.29 | 0.46 | 0.08 | 0.21 | 0.53 | 1.00 |
+| SFT run 6, plain mode | 0.31 | 0.31 | 0.28 | 0.04 | 0.18 | 0.52 | 1.00 |
+| **SFT run 6, tool mode with fallback** | **0.71** | **0.71** | **0.77** | **0.02** | **0.06** | **0.14** | **1.00** |
 
-| run | n | accuracy | acc. predictable | abstain recall | false abstain | ECE | Brier | AURC | valid JSON |
-|---|---|---|---|---|---|---|---|---|---|
-| Qwen3.5-4B zero shot | 900 | 0.31 | 0.28 | 0.81 | 0.34 | 0.64 | 0.62 | 0.65 | 0.95 |
-| Qwen3.5-9B zero shot | 900 | 0.38 | 0.37 | 0.51 | 0.12 | 0.57 | 0.56 | 0.56 | 0.90 |
-| 4B + SFT run 5, zero shot | 900 | 0.30 | 0.29 | 0.46 | 0.08 | 0.21 | 0.22 | 0.53 | 1.00 |
+By split, tool mode with fallback:
 
-Against the base 4B model, run 5 cuts false abstentions from 0.34 to 0.08 and ECE from 0.64 to 0.21, keeps accuracy on predictable items about the same, and lowers AURC from 0.65 to 0.53. Its abstain recall (0.46) is lower than the base model's (0.81), but the base model calls a third of the predictable items unpredictable too, so its recall is not worth much. Per split numbers with 95% paired bootstrap intervals are in docs/results/sft_r5_vs_base.md.
-
-## Recalibrated confidence (optional)
-
-`recalibration.json` in this repo is a Platt map, p = sigmoid(a logit(c/100) + b), fitted on the 1,000 validation outputs only, with one map for answers and one for "unpredictable". `recalibrate()` in `scripts/quickstart.py` applies it. On the 900 test items it changes calibration like this (95% paired bootstrap CI):
-
-| metric | raw | recalibrated | difference |
+| split | accuracy | abstain recall | false abstain |
 |---|---|---|---|
-| ECE | 0.206 | 0.096 | -0.110 (-0.125 to -0.075) |
-| Brier | 0.218 | 0.179 | -0.040 (-0.049 to -0.031) |
-| AURC | 0.525 | 0.527 | +0.002 (+0.000 to +0.004) |
+| test_id (training systems) | 0.98 | 1.00 | 0.01 |
+| test_ood_params (training systems, parameters out of range) | 0.96 | 1.00 | 0.00 |
+| test_ood_systems (5 systems never seen in training) | 0.20 | 0.32 | 0.04 |
 
-Accuracy does not change. The map mostly lowers the confidence on answers (80 becomes 62, 30 becomes 15), because the model is still somewhat overconfident. It cannot improve how well confidence ranks right above wrong answers (AURC). Every other number on this card is the raw model output.
+Against the base 4B model the pooled accuracy goes from 0.31 to 0.71 (95% paired bootstrap CI of the gain +0.36 to +0.44), false abstain from 0.34 to 0.02, and AURC from 0.65 to 0.14. Per split numbers with intervals are in `docs/results/sft_r6_fallback_vs_base.md` and `docs/results/sft_r6_fallback_vs_sft_r5.md`.
 
 What the metrics mean:
 
@@ -103,10 +110,12 @@ What the metrics mean:
 
 ## Limits
 
-* Raw accuracy on predictable items is still low (around 0.3 on test). Many question types need a long numerical integration, which a 4B model cannot do in its head. The model is meant to say so through a low confidence, not to replace a simulator.
+* The big gain is on the 7 systems it has programs for. On the 5 held out systems (double pendulum, acrobot, coupled oscillators, restricted three body problem, staged rocket) the model does not know how to write the program. Most of its code crashes there, the fallback takes over, and accuracy (0.20) is about the plain mode level and below the base model's 0.26 on that split. The base model also abstains far more often there (recall 0.95, but false abstain 0.33).
+* When its code does run on a new system, the answer is right only about 1 time in 5 (13 of 64 on the dev split), but the confidence is still around 80. The model does not yet know when its own program cannot be trusted.
+* In plain mode run 6 catches fewer unpredictable items than run 5 (abstain recall 0.28 against 0.46). Use tool mode.
+* Tool mode runs code the model wrote. The sandbox limits imports, files and CPU time, but it is not a security boundary.
 * The questions are templated English. Real engineering questions are messier.
-* "Unpredictable" here has one exact meaning: with every initial value known to within 0.1%, the answer cannot be pinned down within the scoring tolerance. It is not a general uncertainty label.
-* The test splits hold out 5 systems, and results there are weaker than on the training systems.
+* "Unpredictable" has one exact meaning here: with every initial value known to within 0.1%, the answer cannot be pinned down within the scoring tolerance. It is not a general uncertainty label.
 * Calibration was measured on this benchmark only.
 
 ## Links
