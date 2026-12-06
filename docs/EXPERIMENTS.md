@@ -244,3 +244,8 @@ Every Adaption job is logged here: config, dataset ID, job ID, platform win rate
 * sft_r6 test result, tool mode (`docs/results/sft_r6_tool_vs_sft_r5.md`, `docs/results/sft_r6_tool_vs_base.md`). Accuracy test_id 0.98, test_ood_params 0.96, test_ood_systems 0.08. Pooled against run 5: accuracy 0.30 to 0.67, abstain recall 0.46 to 0.77, false abstain 0.08 to 0.05, ECE 0.21 to 0.14, AURC 0.53 to 0.14, strict JSON 1.00 to 0.83.
 * On the five held out systems the model does not know a program. Of 300 items, 211 programs crash, and after a crash the model usually writes a second code block instead of the JSON line, so strict JSON is 0.51 there.
 * Post hoc, chosen after seeing the test numbers above, so not a clean test result: use the tool answer only if the code ran and the answer has a valid JSON line, otherwise fall back to the plain mode answer. Pooled: accuracy 0.71, abstain recall 0.77, false abstain 0.015, ECE 0.06, AURC 0.14, strict JSON 1.00; test_ood_systems accuracy 0.20 (plain 0.19). This rule needs checking on fresh held out system items before I report it as a result.
+
+## 2026-12-06: dev split for the held out systems
+
+* The tool mode fallback rule was found on test, so it needs a set that is not test. New split `val_ood_systems` in `src/gen/build.py`: seed 7001, the five held out systems, 300 items, natural label mix like the test splits (26 unpredictable), 0 near duplicates of test items. It lives in data/generated and is never used for training (`scripts/check_leakage.py` flags it as held out systems, which is the point of that check for training files).
+* Kernel `kwp-r6-val-oodsys` on a Kaggle P100: run 6 plain, run 6 tool mode and run 5 plain on these 300 items.

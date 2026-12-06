@@ -44,9 +44,13 @@ SPLITS = {
     "sft_extra":        dict(seed=5001, systems=EXTRA_SYSTEMS, ood=False, n=3000, out=DATA, unp=0.4),
     # prompts for abstention preference pairs: training and extra systems, as many unpredictable items as the pool gives
     "dpo_abstain":      dict(seed=6001, systems=TRAIN_SYSTEMS + EXTRA_SYSTEMS, ood=False, n=6000, out=DATA, unp=0.5),
+    # dev set for the held out systems: never trained on, natural label mix like the test splits,
+    # used to choose inference rules (for example the tool mode fallback) without looking at test
+    "val_ood_systems":  dict(seed=7001, systems=HELDOUT_SYSTEMS, ood=False, n=300, out=DATA),
 }
 TEST_SPLITS = ["test_id", "test_ood_params", "test_ood_systems"]
 TRAIN_SPLITS = ["val", "sft", "dpo", "sft_extra", "dpo_abstain"]
+DEV_SPLITS = ["val_ood_systems"]  # checked against test for near duplicates, but not rebalanced
 
 
 def _clean(x):
@@ -182,13 +186,13 @@ def main():
     ap.add_argument("--workers", type=int, default=None)
     a = ap.parse_args()
     names = TEST_SPLITS if a.splits == "test" else TRAIN_SPLITS if a.splits == "train" else a.splits.split(",")
-    if any(s in TRAIN_SPLITS for s in names):
+    if any(s in TRAIN_SPLITS + DEV_SPLITS for s in names):
         from src.gen.leakage import load_test_items, near_duplicate_index
         tests = load_test_items()
         nd = near_duplicate_index(tests)
     for s in names:
         n = a.n or SPLITS[s]["n"]
-        pool = int(n * POOL_FACTOR) if s in TRAIN_SPLITS else n
+        pool = int(n * POOL_FACTOR) if s in TRAIN_SPLITS else int(n * 1.1) if s in DEV_SPLITS else n
         items, errs = generate(s, pool, a.workers)
         if errs:
             print(f"{s}: {len(errs)} items failed, first error:\n{errs[0]['error']}", file=sys.stderr)
@@ -197,6 +201,13 @@ def main():
             items = [it for it in items if not nd.is_leak(it)]
             print(f"{s}: dropped {before - len(items)} near duplicates of test items", file=sys.stderr)
             items = rebalance(items, n, SPLITS[s].get("unp"))
+        elif s in DEV_SPLITS:
+            before = len(items)
+            items = [it for it in items if not nd.is_leak(it)]
+            print(f"{s}: dropped {before - len(items)} near duplicates of test items", file=sys.stderr)
+            if len(items) < n:
+                raise SystemExit(f"{s}: only {len(items)} of {n} items left")
+            items = items[:n]
         elif len(items) < n:
             raise SystemExit(f"{s}: only {len(items)} of {n} items built")
         write_jsonl(SPLITS[s]["out"] / f"{s}.jsonl", items)
