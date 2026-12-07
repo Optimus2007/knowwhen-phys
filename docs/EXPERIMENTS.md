@@ -259,3 +259,18 @@ Every Adaption job is logged here: config, dataset ID, job ID, platform win rate
 * Fallback answers saved as a normal predictions folder by `scripts/fallback_eval.py --write`, so `compare_runs.py` and `runs_table.py` score them like any run.
 * `scripts/quickstart.py --tool` runs the same loop and fallback. Not yet run on a GPU, only the eval harness behind it was.
 * Hugging Face: run 5 tagged `sft-r5` in the model repo before the upload. `recalibration.json` removed from main since it was fitted for run 5. Space rebuilt with run 6 outputs (tool transcripts shown) and without the run 5 recalibration plot.
+
+## 2026-12-07: quickstart tool mode checked on a GPU
+
+I ran `scripts/quickstart.py` on a Kaggle T4 (kernel optimus2005/kwp-quickstart-test, free GPU hours, no credits) with the public adapter `kungfupanda12/knowwhen-phys` from Hugging Face. Five val items in tool mode and the built in example in plain mode.
+
+| item | system | gold | quickstart answer | source |
+|---|---|---|---|---|
+| val-00000 | pendulum | 44.2 deg | 44.2 deg, conf 85 | tool |
+| val-00036 | driven pendulum | unpredictable | unpredictable, conf 85 | tool |
+| val-00096 | orbit | unpredictable | unpredictable, conf 85 | tool |
+| val_ood_systems-00002 | three body (held out) | 0.09311 | 10000, conf 10 | plain fallback |
+| val_ood_systems-00026 | acrobot (held out) | unpredictable | yes, conf 60 | plain fallback |
+| example | mass spring damper | | 0.8447 s, conf 95 | plain mode |
+
+The three tool answers are the same as the eval harness gave for these items, and the two fallbacks happen for the same reason as in the harness (the program fails). Loading took 73 s, each tool answer 30 to 80 s on a T4. So the script and the published adapter work as described in the model card.
