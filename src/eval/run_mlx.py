@@ -27,7 +27,8 @@ FORCE_SUFFIX = '\n\nI have to stop here. My final answer:\n{"answer":'
 SPLITS = ["test_id", "test_ood_params", "test_ood_systems"]
 
 
-LOCAL_SPLITS = {"val": "data/generated/val.jsonl", "val_ood_systems": "data/generated/val_ood_systems.jsonl", "sft_pool": "data/generated/sft_pool.jsonl"}
+LOCAL_SPLITS = {"val": "data/generated/val.jsonl", "val_ood_systems": "data/generated/val_ood_systems.jsonl", "sft_pool": "data/generated/sft_pool.jsonl",
+               "sft_extra": "data/generated/sft_extra.jsonl"}
 
 
 def split_path(split):
