@@ -29,11 +29,7 @@ from src.eval.metrics import arrays, compute  # noqa: E402
 from src.eval.report import bench_items  # noqa: E402
 from src.eval.score import parse, score_item  # noqa: E402
 
-sys.path.insert(0, str(ROOT / "scripts"))
-from build_sft_v6 import PLAN  # noqa: E402
-
-PLANS = set(PLAN.values())
-CAP = {"answer": 15, "abstain": 35}
+from src.tool.format import PLAN_CAP as CAP, plan_rule  # noqa: E402
 
 K = ["acc", "acc_pred", "abst_recall", "false_abst", "ece", "aurc", "strict_json"]
 
@@ -46,23 +42,9 @@ def use_tool(p):
     return bool(p["ran"] and p["run_ok"] and parse(p["output"])["strict_json"])
 
 
-def improvised(p):
-    return p["transcript"].strip().split("\n", 1)[0].strip() not in PLANS
-
-
 def capped(p):
     """The tool output with the plan line rule applied (see --cap)."""
-    out = p["output"]
-    if not improvised(p):
-        return out
-    lines = out.strip().split("\n")
-    body, last = "\n".join(lines[:-1]), lines[-1]
-    try:
-        obj = json.loads(last)
-    except json.JSONDecodeError:
-        return out
-    obj["confidence"] = CAP["abstain" if obj.get("answer") == "unpredictable" else "answer"]
-    return (body + "\n" if body else "") + json.dumps(obj, ensure_ascii=False)
+    return plan_rule(p["transcript"], p["output"])
 
 
 def pick(t, plain, cap):

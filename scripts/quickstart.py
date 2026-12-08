@@ -10,7 +10,9 @@ decoding, so keep those.
 --tool is the mode behind the headline numbers. The model writes one Python block, the block runs in
 a restricted subprocess (src/tool/sandbox.py: only math, numpy, scipy, json and cmath, no files, a CPU
 time limit), and the model finishes after reading the output. If the code fails or the answer has no
-valid JSON line, the plain answer is used instead (the fallback rule in scripts/fallback_eval.py).
+valid JSON line, the plain answer is used instead (the fallback rule in scripts/fallback_eval.py). If the
+answer's first line is not one of the 7 plan sentences the model was trained with, it improvised the
+program, and its confidence is set to 15 (35 for "unpredictable"), the plan line rule in src/tool/format.py.
 Run it from the GitHub repo, since it needs src/tool and src/eval.
 """
 import argparse
@@ -66,7 +68,7 @@ def ask_tool(model, tok, question):
     """Tool mode with the plain fallback. Returns (transcript, answer, used)."""
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
     from src.eval.tool_loop import tool_generate
-    from src.tool.format import TOOL_HINT
+    from src.tool.format import TOOL_HINT, improvised, plan_rule
 
     prompt = question.strip() + SUFFIX + TOOL_HINT
 
@@ -86,6 +88,9 @@ def ask_tool(model, tok, question):
     r = tool_generate(gen, [prompt])[0]
     answer = parse_last_json(r["final"])
     if r["ran"] and r["run_ok"] and answer is not None:
+        if improvised(r["transcript"]):  # no tested program for this system: plan line rule
+            answer = parse_last_json(plan_rule(r["transcript"], r["final"]))
+            return r["transcript"] + "\n\n[improvised program, confidence set by the plan line rule]", answer, "tool"
         return r["transcript"], answer, "tool"
     text, answer = ask(model, tok, question)
     return r["transcript"] + "\n\n[code failed or no JSON line, plain answer used]\n" + text, answer, "plain"

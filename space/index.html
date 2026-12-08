@@ -74,7 +74,7 @@
   </section>
 
   <section id="calib">
-    <p class="note">Same 900 test items for every model (300 per split). Lower is better for false abstain, ECE and AURC. KnowWhen-Phys runs in tool mode: it writes a short program, runs it from 8 nudged starts, and answers from the output. If the code fails it falls back to its plain answer.</p>
+    <p class="note">Same 900 test items for every model (300 per split). Lower is better for false abstain, ECE and AURC. KnowWhen-Phys runs in tool mode: it writes a short program, runs it from 8 nudged starts, and answers from the output. If the code fails it falls back to its plain answer. If it had to improvise the program for a system it has no tested program for (its first line is not one of the 7 plan sentences it was trained with), its confidence is set to 15, or 35 for "unpredictable", the hit rates of such answers on training data.</p>
     <div id="table"></div>
     <div class="card" style="margin-top:12px">
       <canvas id="rel" width="900" height="560"></canvas>

@@ -29,20 +29,11 @@ from src.eval.score import parse  # noqa: E402
 from src.gen.cues_v6 import confidence_v6, risk  # noqa: E402
 from src.gen.render import json_line  # noqa: E402
 from src.gen.traces_v2 import cue_sentence  # noqa: E402
-from src.tool.format import TOOL_HINT, completion  # noqa: E402
+from src.tool.format import PLAN, TOOL_HINT, completion  # noqa: E402
 from src.tool.programs import program  # noqa: E402
 from src.tool.sandbox import run  # noqa: E402
 
 TRAIN = {"pendulum", "driven_pendulum", "spring", "projectile", "cartpole", "orbit", "rocket"}
-PLAN = {
-    "pendulum": "I write the pendulum's equation of motion (or its energy formula) as code and let check() test 0.1% changes in the start.",
-    "driven_pendulum": "The driven pendulum has no closed form, so I integrate it in code and let check() test 0.1% changes in the start.",
-    "spring": "The spring and damper equation has an exact solution, which I code up, and check() tests 0.1% changes in the start.",
-    "projectile": "Quadratic drag has no closed form, so I integrate the flight in code until it lands and let check() test 0.1% changes.",
-    "cartpole": "I integrate the CartPole equations in code and let check() test 0.1% changes in the start.",
-    "orbit": "I use the orbital elements and Kepler's equation in code, and check() tests 0.1% changes in the start.",
-    "rocket": "I integrate the burn and the coast in code, with drag and gravity falling off with height.",
-}
 
 
 def tool_row(it):

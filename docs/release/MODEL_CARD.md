@@ -22,7 +22,7 @@ For each question it gives:
 
 It works in two modes:
 
-* **Tool mode** (the headline numbers). The model writes one short Python program for the question and a call to `check()`, which reruns the program from 8 starts nudged by 0.1%. The program runs in a restricted subprocess, and the model reads the printed result and finishes with its JSON line. If the code fails or the answer has no valid JSON line, the plain mode answer is used instead.
+* **Tool mode** (the headline numbers). The model writes one short Python program for the question and a call to `check()`, which reruns the program from 8 starts nudged by 0.1%. The program runs in a restricted subprocess, and the model reads the printed result and finishes with its JSON line. If the code fails or the answer has no valid JSON line, the plain mode answer is used instead. If the first line of the answer is not one of the 7 plan sentences the model was trained with, it improvised the program for a system it does not know, and the confidence is set to 15 (35 for "unpredictable").
 * **Plain mode**. The model reasons in text and answers directly, with no code.
 
 ## Output format
@@ -34,7 +34,7 @@ It works in two modes:
 
 From the GitHub repo:
 
-    python scripts/quickstart.py --adapter kungfupanda12/knowwhen-phys --tool     # tool mode with the fallback
+    python scripts/quickstart.py --adapter kungfupanda12/knowwhen-phys --tool     # tool mode with the fallback and the plan line rule
     python scripts/quickstart.py --adapter kungfupanda12/knowwhen-phys            # plain mode
 
 Tool mode needs `src/tool` and `src/eval` from the repo. The sandbox (`src/tool/sandbox.py`) runs the model's code with `python -I` in an empty temp folder, with an empty environment, a CPU time limit, and only math, numpy, scipy, json and cmath allowed as imports. It is a guard against accidents, not a security boundary, so do not point it at untrusted prompts.
@@ -87,17 +87,20 @@ Measured on KnowWhen-Phys-Bench (see the dataset card), greedy decoding, zero sh
 | Qwen3.5-9B | 0.38 | 0.37 | 0.51 | 0.12 | 0.57 | 0.56 | 0.90 |
 | SFT run 5, plain mode (previous release) | 0.30 | 0.29 | 0.46 | 0.08 | 0.21 | 0.53 | 1.00 |
 | SFT run 6, plain mode | 0.31 | 0.31 | 0.28 | 0.04 | 0.18 | 0.52 | 1.00 |
-| **SFT run 6, tool mode with fallback** | **0.71** | **0.71** | **0.77** | **0.02** | **0.06** | **0.14** | **1.00** |
+| SFT run 6, tool mode with fallback, no confidence rule | 0.71 | 0.71 | 0.77 | 0.02 | 0.06 | 0.14 | 1.00 |
+| **SFT run 6, tool mode with fallback and plan line rule** | **0.71** | **0.71** | **0.77** | **0.02** | **0.09** | **0.11** | **1.00** |
 
-By split, tool mode with fallback:
+By split, tool mode with fallback and plan line rule:
 
-| split | accuracy | abstain recall | false abstain |
-|---|---|---|---|
-| test_id (training systems) | 0.98 | 1.00 | 0.01 |
-| test_ood_params (training systems, parameters out of range) | 0.96 | 1.00 | 0.00 |
-| test_ood_systems (5 systems never seen in training) | 0.20 | 0.32 | 0.04 |
+| split | accuracy | abstain recall | false abstain | ECE |
+|---|---|---|---|---|
+| test_id (training systems) | 0.98 | 1.00 | 0.01 | 0.15 |
+| test_ood_params (training systems, parameters out of range) | 0.96 | 1.00 | 0.00 | 0.14 |
+| test_ood_systems (5 systems never seen in training) | 0.20 | 0.32 | 0.04 | 0.20 |
 
-Against the base 4B model the pooled accuracy goes from 0.31 to 0.71 (95% paired bootstrap CI of the gain +0.36 to +0.44), false abstain from 0.34 to 0.02, and AURC from 0.65 to 0.14. Per split numbers with intervals are in `docs/results/sft_r6_fallback_vs_base.md` and `docs/results/sft_r6_fallback_vs_sft_r5.md`.
+Against the base 4B model the pooled accuracy goes from 0.31 to 0.71 (95% paired bootstrap CI of the gain +0.36 to +0.44), false abstain from 0.34 to 0.02, ECE from 0.64 to 0.09 and AURC from 0.65 to 0.11. Per split numbers with intervals are in `docs/results/sft_r6_fallback_cap_vs_base.md` and `docs/results/sft_r6_fallback_cap_vs_sft_r6_fallback.md`.
+
+The plan line rule and its two numbers come from training data (run 6 on 1,500 duffing and elastic pendulum questions: improvised answers right 43 of 254 times, improvised "unpredictable" 8 of 23). I checked it on `val_ood_systems` and then scored it once on test. On test_ood_systems it cuts ECE from 0.33 to 0.20 (95% CI of the change −0.16 to −0.09) and leaves the other splits unchanged. Pooled ECE rises from 0.06 to 0.09 because the old overconfidence on new systems was cancelling a slight underconfidence on the known ones; Brier and AURC improve.
 
 What the metrics mean:
 
@@ -111,7 +114,7 @@ What the metrics mean:
 ## Limits
 
 * The big gain is on the 7 systems it has programs for. On the 5 held out systems (double pendulum, acrobot, coupled oscillators, restricted three body problem, staged rocket) the model does not know how to write the program. Most of its code crashes there, the fallback takes over, and accuracy (0.20) is about the plain mode level and below the base model's 0.26 on that split. The base model also abstains far more often there (recall 0.95, but false abstain 0.33).
-* When its code does run on a new system, the answer is right only about 1 time in 5 (13 of 64 on the dev split), but the confidence is still around 80. The model does not yet know when its own program cannot be trusted.
+* When its code does run on a new system, the answer is right only about 1 time in 5 (13 of 64 on the dev split). The plan line rule sets the confidence of those answers to 15, but the model itself still says about 80. A training run meant to teach this (run 7) did not generalise to new systems.
 * In plain mode run 6 catches fewer unpredictable items than run 5 (abstain recall 0.28 against 0.46). Use tool mode.
 * Tool mode runs code the model wrote. The sandbox limits imports, files and CPU time, but it is not a security boundary.
 * The questions are templated English. Real engineering questions are messier.

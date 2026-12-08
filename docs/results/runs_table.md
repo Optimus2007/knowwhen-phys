@@ -22,6 +22,7 @@ Every number below is computed from saved model outputs. Lower is better for fal
 | 4B + SFT run 6, zero shot | 900 | 0.31 | 0.31 | 0.28 | 0.04 | 0.18 | 0.21 | 0.52 | 1.00 |
 | 4B + SFT run 6, tool mode | 900 | 0.67 | 0.66 | 0.77 | 0.05 | 0.14 | 0.15 | 0.14 | 0.83 |
 | 4B + SFT run 6, tool mode with plain fallback | 900 | 0.71 | 0.71 | 0.77 | 0.02 | 0.06 | 0.14 | 0.14 | 1.00 |
+| 4B + SFT run 6, tool mode with plain fallback and plan line confidence rule | 900 | 0.71 | 0.71 | 0.77 | 0.02 | 0.09 | 0.11 | 0.11 | 1.00 |
 
 ## Validation, all items
 

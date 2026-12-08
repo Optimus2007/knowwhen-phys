@@ -17,6 +17,39 @@ TOOL_HINT = (
     "After the output, end with the JSON line."
 )
 OUTPUT_OPEN = "```output\n"
+
+# The first line of every tool mode training row, one per system with a tested program.
+PLAN = {
+    "pendulum": "I write the pendulum's equation of motion (or its energy formula) as code and let check() test 0.1% changes in the start.",
+    "driven_pendulum": "The driven pendulum has no closed form, so I integrate it in code and let check() test 0.1% changes in the start.",
+    "spring": "The spring and damper equation has an exact solution, which I code up, and check() tests 0.1% changes in the start.",
+    "projectile": "Quadratic drag has no closed form, so I integrate the flight in code until it lands and let check() test 0.1% changes.",
+    "cartpole": "I integrate the CartPole equations in code and let check() test 0.1% changes in the start.",
+    "orbit": "I use the orbital elements and Kepler's equation in code, and check() tests 0.1% changes in the start.",
+    "rocket": "I integrate the burn and the coast in code, with drag and gravity falling off with height.",
+}
+
+# Plan line rule (2026-12-08): a tool answer whose first line is not a trained plan line was improvised
+# for a system without a tested program. Its confidence is set to the hit rate of such answers on
+# training data (run 6 on 1,500 sft_extra items: numbers and yes/no 43 of 254, "unpredictable" 8 of 23).
+PLAN_CAP = {"answer": 15, "abstain": 35}
+
+
+def improvised(transcript: str) -> bool:
+    return transcript.strip().split("\n", 1)[0].strip() not in set(PLAN.values())
+
+
+def plan_rule(transcript: str, final: str) -> str:
+    """final with its JSON line's confidence set by the plan line rule (unchanged for a trained plan line)."""
+    if not improvised(transcript):
+        return final
+    lines = final.strip().split("\n")
+    try:
+        obj = json.loads(lines[-1])
+    except json.JSONDecodeError:
+        return final
+    obj["confidence"] = PLAN_CAP["abstain" if obj.get("answer") == "unpredictable" else "answer"]
+    return "\n".join(lines[:-1] + [json.dumps(obj, ensure_ascii=False)])
 STOP = "```output"
 
 

@@ -96,3 +96,15 @@ def test_tool_loop_with_fake_model_scores_gold():
         assert r["ran"] and r["run_ok"], r["transcript"][-300:]
         assert "RESULT" not in r["final"]
         assert score_item(it, r["final"])["correct"], (it["id"], r["final"])
+
+
+def test_plan_rule_sets_confidence_only_for_improvised_programs():
+    import json
+    from src.tool.format import PLAN, PLAN_CAP, plan_rule
+    final = 'The answer is 3.7.\n{"answer": 3.7, "units": "s", "confidence": 80}'
+    known = PLAN["spring"] + "\n```python\ncheck(answer, P)\n```\n" + final
+    assert plan_rule(known, final) == final
+    new = "The two masses are coupled by springs.\n```python\ncheck(answer, P)\n```\n" + final
+    assert json.loads(plan_rule(new, final).splitlines()[-1])["confidence"] == PLAN_CAP["answer"]
+    unp = final.replace("3.7", '"unpredictable"')
+    assert json.loads(plan_rule(new, unp).splitlines()[-1])["confidence"] == PLAN_CAP["abstain"]

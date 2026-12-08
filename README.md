@@ -35,20 +35,23 @@ Same 900 test items for every model (the first 300 of each test split), greedy d
 | Qwen3.5-9B | 0.38 | 0.37 | 0.51 | 0.12 | 0.57 | 0.56 | 0.90 |
 | 4B + SFT run 5, plain mode (previous release) | 0.30 | 0.29 | 0.46 | 0.08 | 0.21 | 0.53 | 1.00 |
 | 4B + SFT run 6, plain mode | 0.31 | 0.31 | 0.28 | 0.04 | 0.18 | 0.52 | 1.00 |
-| **KnowWhen-Phys (4B + SFT run 6, tool mode with fallback)** | **0.71** | **0.71** | **0.77** | **0.02** | **0.06** | **0.14** | **1.00** |
+| 4B + SFT run 6, tool mode with fallback, no confidence rule | 0.71 | 0.71 | 0.77 | 0.02 | 0.06 | 0.14 | 1.00 |
+| **KnowWhen-Phys (4B + SFT run 6, tool mode with fallback and plan line rule)** | **0.71** | **0.71** | **0.77** | **0.02** | **0.09** | **0.11** | **1.00** |
 
-By split, tool mode with fallback gets 0.98 accuracy on test_id, 0.96 on test_ood_params and 0.20 on test_ood_systems.
+By split, KnowWhen-Phys gets 0.98 accuracy on test_id, 0.96 on test_ood_params and 0.20 on test_ood_systems.
 
 What changed against the base 4B model:
 
 * Accuracy went from 0.31 to 0.71 (95% CI of the gain +0.36 to +0.44), well above Qwen3.5-9B. The model does not do the integration in its head any more. It writes the program and reads the result.
 * It stopped crying wolf. The base model calls a third of the predictable questions "unpredictable" (false abstain 0.34). KnowWhen-Phys does that on 2% of them, while still catching 77% of the truly unpredictable ones.
-* Its confidence means something. ECE fell from 0.64 to 0.06 and AURC from 0.65 to 0.14.
+* Its confidence means something. ECE fell from 0.64 to 0.09 and AURC from 0.65 to 0.11.
 * Every answer ends in a valid JSON line.
 
 The fallback rule (use the plain answer when the code fails or the answer has no JSON line) came from looking at the test outputs, so before reporting it I checked it on a fresh dev split of the held out systems (`val_ood_systems`, never trained on). It behaved the same way there (`docs/EXPERIMENTS.md`, 2026-12-06).
 
-Per split numbers with 95% paired bootstrap intervals are in `docs/results/sft_r6_fallback_vs_base.md` and `docs/results/sft_r6_fallback_vs_sft_r5.md`. All runs, including the failed ones, are in `docs/results/runs_table.md` and `docs/EXPERIMENTS.md`.
+The plan line rule fixes most of the overconfidence on new systems. When the model has a tested program, its first line is exactly one of the 7 plan sentences it was trained with. When it improvises code for a system it has never seen, it writes something else, and those answers are right only about 1 time in 5. So when the first line is not a trained plan sentence, the confidence is set to 15 (35 for "unpredictable"), the hit rates of such answers measured on training data. The rule and both numbers came from training data only, I checked it on `val_ood_systems`, and only then scored it on test. On test_ood_systems it cuts ECE from 0.33 to 0.20 (95% CI of the change −0.16 to −0.09) and changes nothing on the other two splits. Pooled ECE goes up from 0.06 to 0.09, because the old overconfidence on new systems was cancelling a slight underconfidence on the known ones. Brier and AURC both improve. I also tried to teach this in training (run 7), and it did not generalise (`docs/EXPERIMENTS.md`, 2026-12-08).
+
+Per split numbers with 95% paired bootstrap intervals are in `docs/results/sft_r6_fallback_cap_vs_base.md`, `docs/results/sft_r6_fallback_cap_vs_sft_r6_fallback.md` and `docs/results/sft_r6_fallback_vs_sft_r5.md`. All runs, including the failed ones, are in `docs/results/runs_table.md` and `docs/EXPERIMENTS.md`.
 
 ## How it was built
 
@@ -117,7 +120,7 @@ Design and scoring are in `docs/BENCHMARK.md`. The files are in `bench/`, with S
 ## Limits
 
 * The gain is on the 7 systems the model has programs for. On the 5 held out systems most of its code crashes, the fallback takes over, and accuracy is 0.20, below the base model's 0.26 there.
-* When its code does run on a new system, it is right only about 1 time in 5 but still says about 80% confidence. It does not yet know when its own program cannot be trusted.
+* When its code runs on a new system it is right only about 1 time in 5. The plan line rule lowers the confidence of those answers to 15, but it is a rule on top of the model, and the model on its own still says about 80. On held out systems ECE is 0.20, higher than the 0.15 on known ones.
 * In plain mode run 6 catches fewer unpredictable questions than run 5 (0.28 against 0.46). Use tool mode.
 * Questions are templated English. Real questions are messier.
 * "Unpredictable" has one exact meaning here: with every initial value known to within 0.1%, the answer cannot be pinned down to within 5%.
