@@ -90,6 +90,17 @@ CONFIGS = {
         hyperparams=dict(learning_rate=1e-4),
         idempotency_key="knowwhen-phys-sft-r6",
     ),
+    # same settings as sft_r6, version 7: v6 plus 289 tool rows (x3) on duffing and elastic pendulum with
+    # run 6's own code and the confidence set to its measured hit rate there (15 for answers, 35 for "unpredictable")
+    "sft_r7": dict(
+        dataset_id="ca7a381a-f975-4ca4-a055-7328dccab76e",
+        model="Qwen/Qwen3.5-4B",
+        training_method="instruction",
+        data_format="chat",
+        max_iterations=1,
+        hyperparams=dict(learning_rate=1e-4),
+        idempotency_key="knowwhen-phys-sft-r7",
+    ),
     # DPO warm started from the sft_r5 adapter (private HF repo). Alignment run 1 lost the format at
     # learning rate 1e-4, so: learning rate 5e-6 and rpo_alpha 1.0 (an SFT loss on the chosen answers).
     # Pairs v3: confidence from sft_r5 on val, approximation confidences rescaled to measured accuracy.

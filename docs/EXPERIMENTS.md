@@ -274,3 +274,12 @@ I ran `scripts/quickstart.py` on a Kaggle T4 (kernel optimus2005/kwp-quickstart-
 | example | mass spring damper | | 0.8447 s, conf 95 | plain mode |
 
 The three tool answers are the same as the eval harness gave for these items, and the two fallbacks happen for the same reason as in the harness (the program fails). Loading took 73 s, each tool answer 30 to 80 s on a T4. So the script and the published adapter work as described in the model card.
+
+## 2026-12-08: run 7 prepared (overconfidence of tool answers on new systems)
+
+* Problem: on the held out dev split, when run 6's own code runs on a system it has no program for, the answer is right 13 of 64 times but the confidence is about 80.
+* Data pass on Modal (3 L4 GPUs, about 60 minutes each, roughly $2.50 of Modal credit): run 6 in tool mode, greedy, on the first 1,500 `sft_extra` items (duffing and elastic pendulum). These two systems are in the plain training data but have no program in `src/tool/programs.py`, and neither is in any test or dev split. Outputs in `outputs/modal/r7_gen`.
+* Result of that pass: the code ran and gave a valid JSON line on 289 of 1,500. Numbers and yes/no answers were right 43 of 265 times (0.16), "unpredictable" answers 8 of 24 (0.33). That matches the dev split, so the problem is not specific to the held out systems.
+* Version 7 data (`scripts/build_sft_v7.py`): version 6 plus those 289 transcripts, each with one added sentence ("I do not have a tested program for this kind of system...") and the confidence set to the measured rate, 15 for answers and 35 for "unpredictable". Right and wrong transcripts get the same confidence. Each row is repeated 3 times (867 rows, 3% of the set). 29,986 rows, leakage check OK.
+* Raw upload `knowwhen-phys-sft-v7`, dataset `ca7a381a-f975-4ca4-a055-7328dccab76e`, free. Config `sft_r7`, same settings as run 6. Not launched yet.
+* Plan to judge it, all before test: val in tool mode (confidence on the 7 program systems must stay high, accuracy must not drop) and val_ood_systems with the fallback (ECE and AURC of tool answers should fall).
