@@ -37,6 +37,8 @@ CANDIDATES = {
     "sft_r6_tool": ("4B + SFT run 6, tool mode", K / "ft-sft-r6/preds/Qwen3.5-4B+kwp-adapter-sft-r6__zero__tool"),
     "sft_r6_fallback": ("4B + SFT run 6, tool mode with plain fallback",
                         K / "ft-sft-r6/preds/Qwen3.5-4B+kwp-adapter-sft-r6__zero__fallback"),
+    "sft_r6_fallback_cap": ("4B + SFT run 6, tool mode with plain fallback and plan line confidence rule",
+                            K / "ft-sft-r6/preds/Qwen3.5-4B+kwp-adapter-sft-r6__zero__fallback_cap"),
 }
 COLS = ["acc", "acc_pred", "abst_recall", "false_abst", "abst_f1", "bal_acc", "ece", "brier", "aurc", "strict_json"]
 LOWER_BETTER = {"false_abst", "ece", "brier", "aurc"}

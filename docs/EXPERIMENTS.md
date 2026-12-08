@@ -285,3 +285,19 @@ The three tool answers are the same as the eval harness gave for these items, an
 * Plan to judge it, all before test: val in tool mode (confidence on the 7 program systems must stay high, accuracy must not drop) and val_ood_systems with the fallback (ECE and AURC of tool answers should fall).
 * sft_r7 launched 2026-12-08 06:40 UTC with the owner's OK, run `6eba09f5-8850-412b-ae7c-b94718293e7d`. Succeeded 07:12 UTC (32 minutes), platform win rate 0.287 (run 6: 0.347). 135 steps, eval loss 0.438, 0.135, 0.104, 0.098, 0.096, no NaN batches. Adapter 128 LoRA modules, none all zero, base name set to `Qwen/Qwen3.5-4B`, kept in `outputs/adapters/sft_r7`. Credits: to be read in the app by the owner.
 * Dev evals on Modal (3 L4 GPUs): val tool mode (first 300) and val_ood_systems plain and tool mode (300). No test until these are read.
+
+## 2026-12-08: run 7 result, and a plan line rule that does what run 7 was meant to do
+
+Run 7 dev results (Modal, 3 L4 GPUs, about 40 minutes, roughly $1.20; Modal total for run 7 about $3.70):
+
+| | val tool (300) acc | val tool ECE | val_ood_systems fallback acc | fallback ECE | tool answers used | right | mean confidence | caveat sentence |
+|---|---|---|---|---|---|---|---|---|
+| run 6 | 0.963 | 0.139 | 0.187 | 0.329 | 64 | 13 | 80.5 | 0 |
+| run 7 | 0.987 | 0.148 | 0.160 | 0.332 | 50 | 6 | 78.2 | 3 |
+
+* Run 7 did not learn to lower its confidence on new systems. It wrote the new caveat sentence on 3 of 50 held out tool answers. It learned it for duffing and elastic pendulum, not as a general rule. Its dev results are no better than run 6, so I did not run it on test and it is not a release candidate.
+* Looking at the transcripts, there is a simpler signal. When the model has a tested program, its first line is exactly one of the 7 plan sentences it was trained with (`PLAN` in `scripts/build_sft_v6.py`). When it improvises, it writes something else. Run 6 tool answers: val 296 of 296 use a trained plan line (289 right); val_ood_systems 58 of 64 do not (11 right); sft_extra 277 of 289 do not (51 right).
+* Rule (`scripts/fallback_eval.py --cap`): if the tool answer is used and its first line is not a trained plan line, set the confidence to the hit rate of such answers on training data (run 6 on sft_extra: numbers and yes/no 43 of 254, so 15; "unpredictable" 8 of 23, so 35). The rule and both numbers come from training data only.
+* Dev check, run 6 predictions: val_ood_systems fallback ECE 0.329 to 0.204, AURC 0.784 to 0.778, accuracy unchanged. Val unchanged (the rule never fires).
+* Test, scored once after the dev check (`docs/results/sft_r6_fallback_cap_vs_sft_r6_fallback.md`): test_ood_systems ECE 0.33 to 0.20 (−0.13, CI −0.16 to −0.09), Brier 0.32 to 0.24, AURC 0.80 to 0.79 (CI includes 0). test_id and test_ood_params unchanged. Pooled: Brier 0.14 to 0.11, AURC 0.14 to 0.11 (−0.03, CI −0.04 to −0.02), ECE 0.06 to 0.09 (+0.03, CI +0.02 to +0.05). The pooled ECE rises because the old overconfidence on new systems was cancelling a slight underconfidence on the known ones (confidence about 85, accuracy about 97%). Per split, nothing gets worse.
+* No weights change, so it is an inference rule on top of run 6, like the fallback.
