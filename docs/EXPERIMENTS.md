@@ -106,7 +106,6 @@ Every Adaption job is logged here: config, dataset ID, job ID, platform win rate
 
 ## 2026-12-02: version 5 draft, hand approximations for questions without a closed form (free, not uploaded)
 
-* Background: `reports/` (local) holds a literature review. Its main points for this step: train the answer the trace can actually produce, not an exact value it cannot reach, and give confidence per item, not per question type.
 * `src/gen/approx.py` adds approximations the model can carry out by hand:
   * Projectile with quadratic drag: vertical and horizontal motion each as one dimensional quadratic drag (closed forms with atan, acosh, ln, cosh), coupling ignored. Used for max height, flight time, range, height at t, clears wall and compare angles.
   * Simple pendulum angle at t: amplitude from energy, period from the series 1 + A^2/16 + 11 A^4/3072, then a sinusoid.
