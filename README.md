@@ -113,7 +113,7 @@ Design and scoring are in `docs/BENCHMARK.md`. The files are in `bench/`, with S
     src/eval/    scorer and benchmark harness
     src/tool/    tool mode sandbox, check() helper and the program for each question type
     scripts/     Adaption pipeline, evaluation and checks
-    kaggle/      eval kernel used for all GPU runs
+    gpu_eval/    eval script used for all GPU runs (run on Kaggle)
     bench/       frozen test splits and manifest
     docs/        benchmark design, experiment log, results
 

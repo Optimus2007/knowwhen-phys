@@ -1,5 +1,5 @@
 #!/bin/sh
-# Build the private Kaggle dataset with the eval kit. Usage: sh kaggle/build_kit.sh <out_dir>
+# Build the private Kaggle dataset with the eval kit. Usage: sh gpu_eval/build_kit.sh <out_dir>
 set -e
 OUT=$1; rm -rf "$OUT"; mkdir -p "$OUT/src/eval" "$OUT/bench" "$OUT/data/generated"
 cp src/__init__.py "$OUT/src/"; cp src/eval/*.py "$OUT/src/eval/"
